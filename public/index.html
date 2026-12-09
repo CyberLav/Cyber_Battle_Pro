@@ -255,6 +255,37 @@ select.hstat{font-weight:700;color:var(--hc);border:1.5px solid var(--hc);border
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle}
 .close-log{display:none}
+/* Tabs and section net */
+.pane{display:flex;flex-direction:column;flex:1;min-height:0}.pane[hidden]{display:none}
+.ltabs{display:flex;gap:2px;padding:6px 12px 0;border-bottom:1px solid var(--line)}.ltabs[hidden]{display:none}
+.lt{border:0;background:none;padding:8px 10px;font-weight:600;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--muted)}
+.lt.on{color:var(--ink);border-bottom-color:var(--friendly)}
+.lt .n{display:inline-block;min-width:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--hostile);color:#fff;font-size:11px;text-align:center}
+#netBtn .n{background:var(--hostile);color:#fff}
+.n[hidden]{display:none!important}
+.net{flex:1;overflow:auto;list-style:none;margin:0;padding:10px 14px}
+.net li{padding:7px 10px;border-radius:8px;margin:0 0 8px;background:var(--panel2);border:1px solid var(--line);max-width:94%;cursor:pointer}
+.net li.empty{cursor:default;background:none;border:0;max-width:none}
+.net li.me{margin-left:auto;border-color:var(--friendly)}
+.net li.cmd{border-left:4px solid var(--command)}
+.net li.PRIORITY{border-color:var(--unknown)}.net li.FLASH{border-color:var(--hostile);box-shadow:inset 0 0 0 1px var(--hostile)}
+.net li.sel{outline:2px solid var(--focus);outline-offset:1px}
+.net .mh{display:flex;gap:7px;flex-wrap:wrap;align-items:baseline;font:500 12px var(--f-mono);color:var(--muted)}
+.net .mh b{font:700 14px var(--f-body);color:var(--ink)}
+.net .pt{font:700 11px var(--f-head);letter-spacing:.03em;padding:0 6px;border-radius:3px;color:#fff;background:var(--unknown)}.net .pt.FLASH{background:var(--hostile)}
+.net .used{font:600 11px var(--f-body);color:var(--neutral)}
+.net .mt{font-size:14.5px;white-space:pre-wrap;word-break:break-word;margin-top:2px}
+.net .re{font-size:12px;color:var(--muted);border-left:2px solid var(--line);padding-left:6px;margin:3px 0 0}
+.net .acts{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}.net .acts .btn.sm{padding:4px 9px;font-size:13px}
+.net .ackl{font-size:12px;color:var(--neutral);margin-top:4px;font-weight:600}
+.net-compose{border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+.quick{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px;align-items:center}
+.quick button{border:1px solid var(--line);background:none;border-radius:12px;padding:2px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+.quick .reply{flex-basis:100%;font-size:12.5px;color:var(--muted);background:var(--panel2);border-radius:6px;padding:3px 4px 3px 8px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.net-compose .qa-row{align-items:flex-end}
+#netPrec{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:9px 6px;font-size:13px;font-weight:600}
+#netText{flex:1;min-width:0;resize:none;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:9px 11px;font-size:15px;line-height:1.35;max-height:140px}
+.net-deck{display:block;margin-top:7px;font-size:12.5px;color:var(--muted)}
 .team .tdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--muted);margin-right:7px;vertical-align:middle}
 .team[data-st="online"] .tdot{background:var(--neutral)}
 .team[data-st="connecting"] .tdot,.team[data-st="offline"] .tdot{background:var(--unknown);animation:blink 1s infinite}
@@ -277,6 +308,17 @@ a.btn{color:var(--ink);display:inline-block}
 .icp-check.ok{border-color:var(--neutral)}.icp-check.ok b{color:var(--neutral)}
 .icp-check.bad{border-color:var(--hostile)}.icp-check.bad b{color:var(--hostile);display:block;margin-bottom:4px}
 .icp-check .btn{margin-top:8px}
+.icp-wc{margin-top:14px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:14px}
+.icp-wc.ok{border-color:var(--neutral)}.icp-wc.bad{border-color:var(--hostile)}.icp-wc.wait{border-color:var(--unknown)}
+.icp-wc .wh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.icp-wc .wh b{font:700 16px var(--f-head);letter-spacing:.02em}
+.icp-wc .wdot{width:9px;height:9px;border-radius:50%;background:var(--muted);flex:none}
+.icp-wc.ok .wdot{background:var(--neutral)}.icp-wc.bad .wdot{background:var(--hostile)}.icp-wc.wait .wdot{background:var(--unknown);animation:blink 1s infinite}
+.icp-wc .wbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.icp-wc .wh .wbtns{margin:0 0 0 auto}
+.icp-wc .why{margin:6px 0 0}.icp-wc.bad .why{color:var(--hostile)}
+.icp-wc .found{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.icp-wc .row2{margin-top:4px}.icp-wc .fld{margin-bottom:6px}
+.icp-wc code{font:12px var(--f-mono);word-break:break-all}
+.pp{display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:8px}.pp input{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:14px;width:190px}
 #endBar{position:fixed;left:0;right:0;top:0;z-index:70;background:var(--hostile);color:#fff;padding:10px 18px;font-size:15px;display:none;padding-top:calc(10px + env(safe-area-inset-top,0px))}
 #endBar.show{display:block}
 #endBar.pause{background:var(--unknown);color:#111}
@@ -357,6 +399,7 @@ dialog p{margin:0 0 14px;color:var(--muted);font-size:14px}
     <button class="ib team" id="teamBtn" data-st="solo"><i class="tdot"></i><span id="teamTxt">Solo</span></button>
     <button class="ib op-unset" id="opBtn">Set operator</button>
     <button class="ib" id="themeBtn" aria-label="Switch theme">Dark</button>
+    <button class="ib" id="netBtn" hidden>Net<span class="n" id="netCount" hidden></span></button>
     <button class="ib" id="logBtn">Log<span class="n" id="logCount">0</span></button>
   </div>
 </header>
@@ -364,7 +407,9 @@ dialog p{margin:0 0 14px;color:var(--muted);font-size:14px}
 <div class="layout">
   <nav class="rail" id="rail" aria-label="Incident steps"></nav>
   <main id="main"></main>
-  <aside class="log" id="log" aria-label="Session log">
+  <aside class="log" id="log" aria-label="Session log and section net">
+    <div class="ltabs" id="ltabs" hidden role="tablist"><button class="lt on" data-pane="log" role="tab">Session log</button><button class="lt" data-pane="net" role="tab">Section net<span class="n" id="netTabCount" hidden></span></button></div>
+    <div class="pane" id="logPane">
     <div class="log-head">
       <button class="ib close-log" id="closeLog">Close</button>
       <h2>Session log</h2>
@@ -397,6 +442,20 @@ dialog p{margin:0 0 14px;color:var(--muted);font-size:14px}
       <button class="btn" id="copyLog">Copy log</button>
       <button class="btn" id="clearBtn">Clear session</button>
     </div>
+    </div>
+    <div class="pane" id="netPane" hidden>
+      <div class="log-head">
+        <button class="ib close-log" data-closelog>Close</button>
+        <h2>Section net</h2>
+        <p>Everyone on this HQ sees it. Orders, SITREPs and RFIs still go through their templates. Tap a message to reply or turn it into a log entry, finding, RFI or task.</p>
+      </div>
+      <ul class="net" id="netList"></ul>
+      <div class="net-compose">
+        <div class="quick"><span id="netRe" style="display:contents"></span><button data-quick="Roger">Roger</button><button data-quick="Say again">Say again</button><button data-quick="Wait out">Wait out</button></div>
+        <div class="qa-row"><select id="netPrec" aria-label="Precedence"><option>ROUTINE</option><option>PRIORITY</option><option>FLASH</option></select><textarea id="netText" rows="1" placeholder="Message" aria-label="Message to the section"></textarea><button class="btn primary" id="netSend">Send</button></div>
+        <label class="net-deck"><input type="checkbox" id="netDeck"> Include the net in the PowerPoint export</label>
+      </div>
+    </div>
   </aside>
 </div>
 
@@ -418,13 +477,13 @@ dialog p{margin:0 0 14px;color:var(--muted);font-size:14px}
 
 <script>
 /* ============ State (memory only) ============ */
-const APP_VERSION='1.9.0';   // shown in the footer; keep in step with package.json
+const APP_VERSION='2.0.0';   // shown in the footer; keep in step with package.json
 const S = {
   sid:Math.random().toString(36).slice(2,8), seq:0,
   op:{name:'',call:'',role:'Analyst'},
   hHour:null, endHour:null, phase:null,
   forms:{}, roster:[], tasks:[], backbriefs:[], sitreps:[], fragos:[],
-  log:[], docs:[], aars:[], wc:[], hoststat:[], findings:[], rfis:[], rfcs:[], blobs:{}, urls:{}, received:{}, decisions:{}, lastImport:null, done:{}
+  log:[], net:[], netInDeck:false, docs:[], aars:[], wc:[], hoststat:[], findings:[], rfis:[], rfcs:[], blobs:{}, urls:{}, received:{}, decisions:{}, lastImport:null, done:{}
 };
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const pad=n=>String(n).padStart(2,'0');
@@ -639,7 +698,7 @@ const STEPS=[
      addLog('friendly',`RFC ${n} to ${f.to||'IC'} submitted: ${f.title}. Asset: ${f.asset}. Down time: ${f.down}. Start: ${f.imm?'Immediately':f.start}.`,'RFC');
      S.forms.rfc={};return 'stay';}}},
 
- {id:'sitrep',phase:'Execute',title:'SITREP',purpose:'Annex D standard SITREP. Repeat on every reporting cycle.',repeat:()=>S.sitreps.length,
+ {id:'sitrep',phase:'Execute',title:'SITREP',purpose:'Annex D standard SITREP. Repeat on every reporting cycle. Each SITREP also goes to the White Cell when the HQ is connected to one.',repeat:()=>S.sitreps.length,
   header:()=>[`SITREP ${S.sitreps.length+1}: ${incId()}  ${stamp(new Date())}`,`Precedence: ${F('sitrep').prec||''}   To: ${F('sitrep').to||''}   ${sevKey()}`],
   sections:[
    {h:'Header',fields:[{row:[{k:'prec',label:'Precedence',type:'select',options:['FLASH','IMMEDIATE','PRIORITY','ROUTINE'],def:()=>sevKey()==='SEV1'?'IMMEDIATE':'PRIORITY'},{k:'to',label:'To',def:'Squadron IC / 1UP'}]}]},
@@ -656,22 +715,6 @@ const STEPS=[
      S.sitreps.push({...f,id:nid('s'),origin:S.sid,ts:new Date(),text});
      addLog('command',`SITREP ${n} issued (${f.prec}) to ${f.to}. Status: ${f.status}.`,'SITREP');
      S.forms.sitrep={};return 'stay';}}},
-
- {id:'frago',phase:'Execute',command:true,title:'FRAGO',purpose:'Change the plan. State only what changes.',repeat:()=>S.fragos.length,
-  header:()=>[`FRAGO ${S.fragos.length+1}: ${incId()}  ${stamp(new Date())}`],
-  sections:[{fields:[
-     {k:'why',label:'Reason for change',type:'area',def:'[New information / changed situation]'},
-     {k:'sit',label:'Changes to situation',type:'area',def:'[Changes]'},
-     {k:'mission',label:'Changes to mission',def:'No change.'},
-     {k:'tasks',label:'Changes to tasks',type:'area',def:'[Who now does what]'},
-     {k:'coord',label:'Changes to coordinating instructions',def:'No change.'},
-     {k:'rest',label:'Unchanged',def:'All other instructions remain in effect.'}]}],
-  history:()=>S.fragos.map((r,i)=>({t:`FRAGO ${i+1}, ${stamp(r.ts)}`,body:r.text})),
-  primary:{label:'Issue FRAGO',run:()=>{
-     const n=S.fragos.length+1,f=F('frago'),text=stepText(STEP('frago'));
-     S.fragos.push({...f,id:nid('g'),origin:S.sid,ts:new Date(),text});pushDoc('frago',`FRAGO ${n}`,text,false);
-     addLog('command',`FRAGO ${n} issued. Reason: ${f.why}`,'FRAGO');
-     S.forms.frago={};return 'stay';}}},
 
  {id:'merge',phase:'Execute',title:'Consolidate logs',purpose:'Import logs sent by the section, merge them into one timeline and resolve duplicates.',repeat:()=>Object.keys(S.received).length,
   sections:[{h:'Import',fields:[{type:'custom',c:'importer'}]},{h:'Section reporting',fields:[{type:'custom',c:'received'}]},{h:'Possible duplicates',fields:[{type:'custom',c:'dupes'}]},{h:'Indicators of compromise',sub:'Merged and deduplicated',fields:[{type:'custom',c:'iocs'}]}]},
@@ -692,7 +735,7 @@ const STEPS=[
      pushDoc('stand','STAND DOWN',stepText(STEP('stand')),true);
      addLog('command',`STAND DOWN. End state: ${F('stand').end}. Handed over to ${F('stand').handover}.`,'Stand down');return true;}}},
 
- {id:'aar',phase:'Close',title:'After action review',purpose:'Annex G: what was supposed to happen, what happened, why, sustain, improve.',
+ {id:'aar',phase:'Close',title:'After action review',purpose:'Annex G: what was supposed to happen, what happened, why, sustain, improve. The AAR recorded by the IC or 2IC also goes to the White Cell.',
   header:()=>[`AFTER ACTION REVIEW: ${incId()}`],
   sections:[
    {fields:[{row:[{k:'date',label:`Date of AAR (${tzName()})`,def:()=>ldtg(),cmdOnly:true},{k:'fac',label:'Facilitator',def:()=>F('declare').ic||'[Name]',cmdOnly:true}]},{k:'part',label:'Participants',def:()=>rosterNames().join(', ')||'[List]',cmdOnly:true}]},
@@ -1108,7 +1151,8 @@ function renderRail(){
   document.getElementById('rail').innerHTML=phases.map(p=>`<div class="phase"><h3>${p}</h3>${STEPS.filter(s=>s.phase===p).map(s=>{if(s.phase==='Orders')n++;const r=s.repeat?s.repeat():0;
     const warn=s.id==='merge'&&dupPairs().length;
     const seq=s.phase==='Orders';
-    return `<button class="step-link${s.id===cur?' active':''}${S.done[s.id]||r?' done':''}${seq?'':' nonum'}" data-go="${s.id}"><span class="dot">${S.done[s.id]||r?'✓':seq?n:''}</span>${s.title}${warn?`<span class="rep warn">${dupPairs().length} to review</span>`:r?`<span class="rep">×${r}</span>`:''}</button>`}).join('')}</div>`).join('');
+    const chk=['Orders','Declare'].includes(s.phase)&&(S.done[s.id]||r);   // check marks only where a step is done once
+    return `<button class="step-link${s.id===cur?' active':''}${chk?' done':''}${seq?'':' nonum'}" data-go="${s.id}"><span class="dot">${chk?'✓':seq?n:''}</span>${s.title}${warn?`<span class="rep warn">${dupPairs().length} to review</span>`:r?`<span class="rep">×${r}</span>`:''}</button>`}).join('')}</div>`).join('');
 }
 function render(){
   const s=STEP(cur),idx=STEPS.indexOf(s);
@@ -1243,13 +1287,14 @@ document.addEventListener('click',async e=>{
   if(b.dataset.ack){ackDoc(b.dataset.ack);return;}
   if(b.dataset.acktask){ackTask(b.dataset.acktask);return;}
   if(b.dataset.ackinj){ackInject(b.dataset.ackinj);return;}
+  if(b.dataset.injseen){SYNC.injSeen=SYNC.injSeen||new Set();SYNC.injSeen.add(b.dataset.injseen);render();return;}
   if(b.dataset.seenans){SYNC.seenAns=SYNC.seenAns||new Set();SYNC.seenAns.add(b.dataset.seenans);render();return;}
   if(b.dataset.viewrfi){SYNC.seenAns=SYNC.seenAns||new Set();SYNC.seenAns.add(b.dataset.viewrfi);cur=b.dataset.step||'rfi';render();window.scrollTo(0,document.body.scrollHeight);return;}
   if(b.dataset.viewdoc){const d=S.docs.find(x=>x.id===b.dataset.viewdoc);if(d){cur=d.type==='frago'?'frago':d.type;render();window.scrollTo(0,0);}return;}
   if(b.id==='sendBtn'||b.id==='sendBtn2')sendToIC();
   if(b.id==='themeBtn'){const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';b.textContent=d?'Dark':'Light';}
   if(b.id==='logBtn')document.getElementById('log').classList.add('open');
-  if(b.id==='closeLog')document.getElementById('log').classList.remove('open');
+  if(b.id==='closeLog'||b.dataset.closelog!==undefined)document.getElementById('log').classList.remove('open');
   if(b.id==='copyLog')copy(logText(),'Log copied');
   if(b.id==='clearBtn'){if(confirm('Clear the whole session? This cannot be undone.')){S.log=[];S.findings=[];location.reload();}}
   if(b.id==='pptBtn'||b.id==='pptBtn2')exportPptx(b);
@@ -1290,16 +1335,16 @@ function reqOf(x){const arr=x.on==='rfc'?S.rfcs:S.rfis,r=arr.find(y=>y.id===x.re
 const respLabel=(q,x)=>q.k==='RFC'?`RFC ${q.n} ${x.decision?x.decision.toLowerCase():'commented'} by WC`:`RFI ${q.n} answered by WC`;
 const isWC=v=>/^(WC|1UP)$/i.test(String(v||''));
 const openInjects=()=>S.wc.filter(x=>x.type==='inject'&&!S.wc.some(a=>a.type==='ack'&&a.ref===x.id));
-function newAnswers(){SYNC.seenAns=SYNC.seenAns||new Set();return S.wc.filter(x=>{if(x.type!=='answer'||SYNC.seenAns.has(x.id))return false;const q=reqOf(x);if(!q)return false;return canCommand()||(q.r.author||'').trim().toLowerCase()===myName();});}
+function newAnswers(){SYNC.seenAns=SYNC.seenAns||new Set();return S.wc.filter(x=>{if(x.type!=='answer'||SYNC.seenAns.has(x.id))return false;const q=reqOf(x);if(!q)return false;return true;});}   // every answer from the White Cell reaches the whole HQ
 function onWcMsg(x){
   if(x.type==='inject'){
     const lt=`INJECT from White Cell (${x.prec||'PRIORITY'}): ${x.text}`;if(SYNC.info&&SYNC.info.ic&&!S.log.some(e=>e.text===lt))addLog('command',lt,'White Cell');
-    if(canCommand()){toast('White Cell inject received');alertBeep();}
+    if(netLive()){toast(`${x.prec||'PRIORITY'} from White Cell: ${String(x.text||'').slice(0,70)}`);alertBeep();}
   }
   if(x.type==='answer'){
     const q=reqOf(x);if(!q)return;
     const lt=`${respLabel(q,x)}${x.text?': '+x.text:''}`;if(SYNC.info&&SYNC.info.ic&&!S.log.some(e=>e.text===lt))addLog(x.decision==='Rejected'?'unknown':'neutral',lt,'White Cell');
-    if(canCommand()||(q.r.author||'').trim().toLowerCase()===myName()){toast(respLabel(q,x));alertBeep();}
+    if(netLive()){toast(respLabel(q,x));alertBeep();}
   }
 }
 function alertBeep(){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=660;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.25);}catch(e){}}
@@ -1311,9 +1356,12 @@ function ackInject(id){
 }
 function banners(){
   const tasks=myOpenTasks().map(t=>`<div class="banner task"><b>New task</b><span><strong>${esc(t.task)}</strong>${t.due?' · by '+esc(t.due):''} · ${esc(t.phase||'Identification')}</span><button class="btn sm primary" data-acktask="${t.id}">Acknowledge</button></div>`).join('');
-  const inj=canCommand()&&SYNC.joined?openInjects().map(x=>`<div class="banner inject"><b>${esc(x.prec||'PRIORITY')} from White Cell</b><span><strong>${esc(x.text)}</strong> · ${esc(ldtg(new Date(x.ts)))}</span><button class="btn sm primary" data-ackinj="${esc(x.id)}">Acknowledge</button></div>`).join(''):'';
+  // Every inject reaches the whole HQ. The IC or 2IC acknowledges for the team (that is what the White Cell times); the others close it for themselves.
+  SYNC.injSeen=SYNC.injSeen||new Set();
+  const cmd=canCommand();
+  const inj=SYNC.joined?openInjects().filter(x=>cmd||!SYNC.injSeen.has(x.id)).map(x=>`<div class="banner inject"><b>${esc(x.prec||'PRIORITY')} from White Cell</b><span><strong>${esc(x.text)}</strong> · ${esc(ldtg(new Date(x.ts)))}${cmd?'':' · the IC or 2IC acknowledges for the team'}</span>${cmd?`<button class="btn sm primary" data-ackinj="${esc(x.id)}">Acknowledge</button>`:`<button class="btn sm primary" data-injseen="${esc(x.id)}">Got it</button>`}</div>`).join(''):'';
   const ans=newAnswers().map(x=>{const q=reqOf(x);return `<div class="banner${x.decision==='Rejected'?' inject':''}"><b>${esc(respLabel(q,x))}</b><span>${esc(x.text||'')}</span><button class="btn sm" data-viewrfi="${esc(x.id)}" data-step="${q.k.toLowerCase()}">View</button><button class="btn sm primary" data-seenans="${esc(x.id)}">Got it</button></div>`}).join('');
-  return inj+tasks+ans+bannersDocs();
+  return netBanners()+inj+tasks+ans+bannersDocs();
 }
 function bannersDocs(){
   // After a reload or an overnight pause the backlog comes back: skip orders this person wrote or already acknowledged
@@ -1380,15 +1428,16 @@ function onSync(m){
       renderBar();sendWS({t:'op',op:S.op});
       toast(m.role==='2IC'?'You are now 2IC: you can issue orders':m.role==='Intel'?'You are now Intel':m.role==='member'?'Role removed':'Role: '+m.role);softRender();}return;}
   if(m.t==='notice'){toast(m.text);return;}
+  if(m.t==='wclink'){const was=SYNC.wcLink&&SYNC.wcLink.status;SYNC.wcLink=m.link;if(was!==m.link.status&&document.getElementById('teamDlg').open)fillTeam();return;}
   if(m.t==='ending'){SYNC.endAt=m.at;SYNC.endMode=m.mode||'end';endBanner();return;}
   if(m.t==='ending-cancelled'){SYNC.endAt=null;endBanner();toast(m.mode==='pause'?'Pause cancelled':'End of session cancelled');return;}
   if(m.t==='ended'&&m.mode==='pause'){SYNC.endAt=null;SYNC.paused=true;SYNC.state='paused';rejoinSave();endBanner('pause');renderTeam();return;}
   if(m.t==='ended'){rejoinClear();SYNC.endAt=null;SYNC.state='ended';clearTimeout(SYNC.timer);try{SYNC.ws&&SYNC.ws.close()}catch(e){}endBanner(true);renderTeam();return;}
 }
 const isoD=v=>new Date(v).toISOString();
-const COLL={hoststat:()=>S.hoststat,wcmsg:()=>S.wc,aar:()=>S.aars,log:()=>S.log,finding:()=>S.findings,rfi:()=>S.rfis,rfc:()=>S.rfcs,sitrep:()=>S.sitreps,frago:()=>S.fragos,backbrief:()=>S.backbriefs,doc:()=>S.docs};
+const COLL={chat:()=>S.net,hoststat:()=>S.hoststat,wcmsg:()=>S.wc,aar:()=>S.aars,log:()=>S.log,finding:()=>S.findings,rfi:()=>S.rfis,rfc:()=>S.rfcs,sitrep:()=>S.sitreps,frago:()=>S.fragos,backbrief:()=>S.backbriefs,doc:()=>S.docs};
 function applyEntries(list){
-  let ui=false,logChanged=false;
+  let ui=false,logChanged=false;const chat=[];
   for(const it of list){
     SYNC.lastSeq=Math.max(SYNC.lastSeq,it.seq||0);
     SYNC.sent.add(it.kind+':'+it.id);
@@ -1398,6 +1447,7 @@ function applyEntries(list){
     const arr=COLL[it.kind]&&COLL[it.kind]();if(!arr||arr.some(x=>x.id===it.id))continue;
     const rec={...d,ts:new Date(d.ts)};if(!rec.id)rec.id=it.id;if(d.eventTs)rec.eventTs=new Date(d.eventTs);
     arr.push(rec);arr.sort((a,b)=>new Date(a.ts)-new Date(b.ts));
+    if(it.kind==='chat'){chat.push(rec);continue;}
     if(it.kind==='log')logChanged=true;else ui=true;
     if(it.kind==='wcmsg')onWcMsg(rec);
     if(it.kind==='doc'&&d.origin!==S.sid&&d.type!=='bb'){
@@ -1408,6 +1458,7 @@ function applyEntries(list){
   }
   if(logChanged)renderLog();
   if(ui||logChanged)softRender();
+  if(chat.length)netIncoming(chat);
 }
 function ensureMemberTasks(){
   if(!(SYNC.info&&SYNC.state==='online'&&canCommand()))return false;
@@ -1461,7 +1512,7 @@ async function flush(){
   S.log.forEach(e=>add('log',e,{...e,ts:isoD(e.ts)}));
   S.findings.forEach(f=>{(f.artifacts||[]).forEach(a=>{if(a.mode==='file'&&S.blobs[a.sha]&&!SYNC.sent.has('blob:'+a.sha))blobs.push(a.sha);});
     add('finding',f,{...f,ts:isoD(f.ts),eventTs:isoD(f.eventTs||f.ts),dupOf:undefined});});
-  [['hoststat',S.hoststat],['wcmsg',S.wc],['aar',S.aars],['rfi',S.rfis],['rfc',S.rfcs],['sitrep',S.sitreps],['frago',S.fragos],['backbrief',S.backbriefs],['doc',S.docs]].forEach(([k,arr])=>arr.forEach(x=>{x.id=x.id||nid(k[0]);add(k,x,{...x,ts:isoD(x.ts)});}));
+  [['chat',S.net],['hoststat',S.hoststat],['wcmsg',S.wc],['aar',S.aars],['rfi',S.rfis],['rfc',S.rfcs],['sitrep',S.sitreps],['frago',S.fragos],['backbrief',S.backbriefs],['doc',S.docs]].forEach(([k,arr])=>arr.forEach(x=>{x.id=x.id||nid(k[0]);add(k,x,{...x,ts:isoD(x.ts)});}));
   ['incid','incident','roster','tasks'].forEach(k=>{const v=stateValue(k);if(v==null)return;const h=JSON.stringify(v);if(SYNC.hash[k]===h)return;SYNC.hash[k]=h;if(k==='incid'&&SYNC.info)SYNC.info.incident=v;out.push({kind:'state',id:k,data:{key:k,value:v}});});
   for(let i=0;i<out.length;i+=100)sendWS({t:'push',items:out.slice(i,i+100)});
   for(const sha of [...new Set(blobs)]){SYNC.sent.add('blob:'+sha);const b=S.blobs[sha];sendWS({t:'push',items:[{kind:'blob',id:sha,data:{sha,type:b.type,data:await b64(b)}}]});}
@@ -1485,6 +1536,7 @@ function renderTeam(){
   b.title=SYNC.info?`${SYNC.info.hq||'Field HQ'}, ${SYNC.info.incident}`:'Team session';
   t.textContent=SYNC.state==='ended'?'Ended':SYNC.state==='paused'?'Paused':SYNC.state==='online'?`${SYNC.info&&SYNC.info.hq&&SYNC.info.hq!=='cbp-hq'?SYNC.info.hq+' · ':'Team '}${SYNC.members.length}`:SYNC.state==='connecting'?'Joining':SYNC.state==='offline'?'Reconnecting':SYNC.state==='denied'?'Refused':'Solo';
   if(document.getElementById('teamDlg').open)fillTeam();
+  renderNet();
 }
 function fillTeam(){
   const body=document.getElementById('teamBody'),btns=document.getElementById('teamBtns');
@@ -1517,7 +1569,7 @@ function fillIcPanel(body,btns){
    </div></div>
    <div class="icp-check ${errs.length?'bad':pf?'ok':''}">${!pf?'Checking network…':errs.length?`<b>Analysts may not be able to connect</b>${errs.map(i=>`<div>${esc(i.text)}</div>`).join('')}<button class="btn sm danger" id="pfFix">Fix it</button>`:
      `<b>Network ready</b>${issues.map(i=>`<div class="muted">${esc(i.text)}</div>`).join('')}`}</div>
-   ${SYNC.wc?'<p class="muted" style="margin:10px 0 0"><b style="color:var(--unknown)">White Cell connected</b>: it sees your incident status and the RFIs and RFCs you address to WC.</p>':''}
+   ${wcBlock()}
    <span class="lbl" style="margin-top:12px">On the net (${SYNC.members.length})</span>
    <ul class="mlist">${SYNC.members.map(m=>`<li><b>${esc(m.call||'')}</b> ${esc(m.name||'Unnamed')} ${['IC','2IC','Intel'].includes(m.hq)?`<span class="rtag">${m.hq}</span>`:''} <span class="muted">${esc(m.role||'')}${m.ip&&!/^(127\.|::1)/.test(m.ip)?' · '+esc(m.ip):''}</span>${m.hq!=='IC'?`<span style="float:right;display:flex;gap:4px"><button class="btn sm" data-role2ic="${esc(m.client)}" data-to="${m.hq==='2IC'?'member':'2IC'}">${m.hq==='2IC'?'Remove 2IC':'Make 2IC'}</button><button class="btn sm" data-role2ic="${esc(m.client)}" data-to="${m.hq==='Intel'?'member':'Intel'}">${m.hq==='Intel'?'Remove Intel':'Make Intel'}</button></span>`:''}</li>`).join('')}</ul>
    ${saveLine()}
@@ -1532,7 +1584,45 @@ function saveLine(){
   const s=SYNC.hqStatus&&SYNC.hqStatus.save;if(!s)return'';
   if(!s.on)return'<p class="muted" style="margin:10px 0 0;font-size:13px">Not saved to disk (started with --no-save): closing the HQ clears the session.</p>';
   const ago=s.at?Math.max(0,Math.round((Date.now()-s.at)/60000)):null;
-  return `<p class="muted" style="margin:10px 0 0;font-size:13px">${s.error?`<b style="color:var(--hostile)">Last save failed: ${esc(s.error)}</b>`:`Saved on this laptop${s.encrypted?' with a passphrase':' without a passphrase'}${ago!=null?`, ${ago?ago+' min ago':'just now'}`:''}`}${s.resumed?' · resumed session':''}. Pause session keeps it for tomorrow.</p>`;
+  const pp=SYNC.ppForm?`<div class="pp"><div><label class="lbl" for="ppNew">Passphrase</label><input type="password" id="ppNew" autocomplete="new-password" placeholder="At least 6 characters"></div><div><label class="lbl" for="ppAgain">Type it again</label><input type="password" id="ppAgain" autocomplete="new-password"></div><button class="btn sm primary" id="ppSave">Protect</button><button class="btn sm" id="ppCancel">Cancel</button></div><p class="muted" style="margin:6px 0 0;font-size:13px">Asked when this session is resumed. It cannot be recovered if forgotten.</p>`:
+    `<button class="btn sm" id="ppOpen">${s.encrypted?'Change passphrase':'Protect with a passphrase'}</button>${s.encrypted?' <button class="btn sm" id="ppRemove">Remove passphrase</button>':''}`;
+  return `<p class="muted" style="margin:10px 0 0;font-size:13px">${s.error?`<b style="color:var(--hostile)">Last save failed: ${esc(s.error)}</b>`:`Saved on this laptop${s.encrypted?' with a passphrase':' without a passphrase'}${ago!=null?`, ${ago?ago+' min ago':'just now'}`:''}`}${s.resumed?' · resumed session':''}. Pause session keeps it for tomorrow.</p><div style="margin-top:6px">${pp}</div>`;
+}
+/* White Cell link: the HQ connects to the White Cell when the IC asks for it (2.0) */
+const WC_TXT={off:'Not connected',connecting:'Connecting…',retrying:'Connection lost, reconnecting',unreachable:'Cannot reach the White Cell, retrying',online:'Connected',refused:'Refused by the White Cell',certchanged:'Certificate changed'};
+function wcBlock(){
+  const L=SYNC.wcLink||{status:'off'},st=L.status,D=SYNC.wcDraft||(SYNC.wcDraft={addr:L.addr||'',code:L.code||''});
+  const cls=st==='online'?'ok':['refused','certchanged'].includes(st)?'bad':['connecting','retrying','unreachable'].includes(st)||SYNC.wcBusy?'wait':'';
+  if(SYNC.wcForm){
+    const f=SYNC.wcFound;
+    return `<div class="icp-wc ${cls}"><div class="wh"><span class="wdot"></span><b>Connect to White Cell</b></div>
+     <p class="muted" style="margin:6px 0 2px">${f===undefined||f===null?'Looking for a White Cell on this network…':f.length?'Found on this network. Pick it, or type the address shown on the White Cell screen.':'None found automatically. Type the address shown on the White Cell screen.'}</p>
+     ${f&&f.length?`<div class="found">${f.map(x=>`<button class="icp-a" data-wcpick="${esc(x.addr)}">${esc(x.addr)}<small>${esc(x.host)}${x.version?' · v'+esc(x.version):''}</small></button>`).join('')}</div>`:''}
+     <div class="row2"><div class="fld"><label for="wcAddr">White Cell address</label><input id="wcAddr" value="${esc(D.addr)}" placeholder="192.168.1.50:8450" autocomplete="off" spellcheck="false"></div>
+      <div class="fld"><label for="wcCode">Exercise code</label><input id="wcCode" value="${esc(D.code)}" placeholder="FALCON-2741" autocomplete="off" spellcheck="false" style="font-family:var(--f-mono);text-transform:uppercase"></div></div>
+     ${L.reason&&['refused','unreachable'].includes(st)?`<p class="why" style="color:var(--hostile)">${esc(L.reason)}</p>`:''}
+     <div class="wbtns"><button class="btn sm primary" id="wcGo"${SYNC.wcBusy?' disabled':''}>${SYNC.wcBusy?'Connecting…':'Connect'}</button><button class="btn sm" id="wcCancel">Cancel</button>${SYNC.wcFound?'<button class="btn sm" id="wcFind">Look again</button>':''}</div></div>`;
+  }
+  if(st==='off')return `<div class="icp-wc"><div class="wh"><span class="wdot"></span><b>White Cell</b><span class="muted">Not connected</span><span class="wbtns"><button class="btn sm primary" id="wcOpen">Connect to White Cell</button></span></div></div>`;
+  const fp=x=>x?esc(x.slice(0,23))+'…':'';
+  let body='',btns='';
+  if(st==='online'){body=`<p class="muted why">${esc(L.addr)}${L.since?' · since '+esc(ldtg(new Date(L.since))):''} · certificate ${fp(L.fp)}<br>The White Cell sees your incident status and milestones, every SITREP, the recorded AAR, and the RFIs and RFCs you address to WC. Its injects and answers reach the whole section.</p>`;btns=`<button class="btn sm" id="wcOff">Disconnect</button>`;}
+  else if(st==='certchanged'){body=`<p class="why">${esc(L.reason)}</p><p class="muted" style="margin:6px 0 0">Before: <code>${esc(L.fp)}</code><br>Now: <code>${esc(L.newFp)}</code></p>`;btns=`<button class="btn sm danger" id="wcTrust">The White Cell screen shows the new one: accept it</button><button class="btn sm" id="wcOff">Disconnect</button>`;}
+  else if(st==='refused'){body=`<p class="why">${esc(L.reason)}</p>`;btns=`<button class="btn sm primary" id="wcOpen">Try again</button><button class="btn sm" id="wcOff">Close</button>`;}
+  else{body=`<p class="muted why">${esc(L.addr)}${L.reason?'<br>'+esc(L.reason):''}</p>`;btns=`<button class="btn sm" id="wcOpen">Change address or code</button><button class="btn sm" id="wcOff">Disconnect</button>`;}
+  return `<div class="icp-wc ${cls}"><div class="wh"><span class="wdot"></span><b>White Cell</b><span class="${st==='online'?'':'muted'}">${esc(WC_TXT[st]||st)}</span></div>${body}<div class="wbtns">${btns}</div></div>`;
+}
+async function hqJson(path,body){const r=await fetch(path,{method:'POST',headers:{'x-cbp':'1','Content-Type':'application/json'},body:JSON.stringify(body||{})});return r.json();}
+function wcFindNow(){SYNC.wcFound=null;fillTeam();fetch('hq/wc/find',{cache:'no-store'}).then(r=>r.json()).then(j=>{SYNC.wcFound=j;const D=SYNC.wcDraft||(SYNC.wcDraft={addr:'',code:''});if(j.length===1&&!D.addr)D.addr=j[0].addr;}).catch(()=>{SYNC.wcFound=[];}).finally(()=>{if(document.getElementById('teamDlg').open)fillTeam();});}
+async function wcGo(){
+  const D=SYNC.wcDraft||{};if(!(D.addr||'').trim()){toast('Type the White Cell address');return;}if(!(D.code||'').trim()){toast('Type the exercise code');return;}
+  SYNC.wcBusy=true;fillTeam();
+  try{const r=await hqJson('hq/wc/connect',{addr:D.addr,code:D.code});SYNC.wcLink=r.link||SYNC.wcLink;
+    if(r.ok===false)toast(r.text);
+    else if(r.link.status==='online'){SYNC.wcForm=false;toast('Connected to the White Cell');}
+    else if(r.link.status!=='refused'&&r.link.status!=='unreachable')SYNC.wcForm=false;
+  }catch(e){toast('Could not reach this HQ');}
+  SYNC.wcBusy=false;fillTeam();
 }
 function endBanner(ended){
   let el=document.getElementById('endBar');
@@ -1549,7 +1639,10 @@ function endBanner(ended){
 }
 async function hqPost(path){const r=await fetch(path,{method:'POST',headers:{'x-cbp':'1'}});return r.json();}
 function openTeam(){const d=document.getElementById('teamDlg');fillTeam();d.showModal?d.showModal():d.setAttribute('open','');}
-document.getElementById('teamDlg').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='teamCode'||e.target.id==='teamName'||e.target.id==='teamCall')){e.preventDefault();document.getElementById('teamJoin')?.click();}});
+document.getElementById('teamDlg').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='teamCode'||e.target.id==='teamName'||e.target.id==='teamCall')){e.preventDefault();document.getElementById('teamJoin')?.click();}
+  if(e.key==='Enter'&&(e.target.id==='wcAddr'||e.target.id==='wcCode')){e.preventDefault();wcGo();}
+  if(e.key==='Enter'&&(e.target.id==='ppNew'||e.target.id==='ppAgain')){e.preventDefault();document.getElementById('ppSave')?.click();}});
+document.getElementById('teamDlg').addEventListener('input',e=>{const t=e.target;if(t.id==='wcAddr'||t.id==='wcCode'){SYNC.wcDraft=SYNC.wcDraft||{};SYNC.wcDraft[t.id==='wcAddr'?'addr':'code']=t.value;}});
 document.getElementById('teamDlg').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.closeteam!==undefined){document.getElementById('teamDlg').close();return;}
@@ -1560,11 +1653,135 @@ document.getElementById('teamDlg').addEventListener('click',e=>{
   if(b.id==='endSession'){if(!confirm('End the exercise for the whole section? Everyone gets 60 seconds to send or export, then the HQ closes, its memory is cleared and the saved session is deleted. To stop for the night, use Pause session instead.'))return;hqPost('hq/end?s=60').then(()=>fillTeam());return;}
   if(b.dataset.role2ic){hqPost(`hq/role?client=${encodeURIComponent(b.dataset.role2ic)}&role=${b.dataset.to}`).then(()=>setTimeout(fillTeam,200));return;}
   if(b.id==='endCancel'){hqPost('hq/cancel-end').then(()=>fillTeam());return;}
+  if(b.id==='wcOpen'){const L=SYNC.wcLink||{};SYNC.wcDraft={addr:L.addr||'',code:L.code||''};SYNC.wcForm=true;wcFindNow();setTimeout(()=>document.getElementById(SYNC.wcDraft.addr?'wcCode':'wcAddr')?.focus(),60);return;}
+  if(b.id==='wcCancel'){SYNC.wcForm=false;fillTeam();return;}
+  if(b.id==='wcFind'){wcFindNow();return;}
+  if(b.dataset.wcpick){SYNC.wcDraft.addr=b.dataset.wcpick;fillTeam();document.getElementById('wcCode')?.focus();return;}
+  if(b.id==='wcGo'){wcGo();return;}
+  if(b.id==='wcOff'){hqJson('hq/wc/disconnect').then(r=>{SYNC.wcLink=r.link;fillTeam();});return;}
+  if(b.id==='wcTrust'){if(!confirm('Accept the new White Cell certificate? Do it only if the fingerprint on the White Cell screen matches the new one shown here.'))return;b.disabled=true;hqJson('hq/wc/trust').then(r=>{SYNC.wcLink=r.link;toast(r.link.status==='online'?'Connected to the White Cell':'Not connected yet');fillTeam();});return;}
+  if(b.id==='ppOpen'){SYNC.ppForm=true;fillTeam();setTimeout(()=>document.getElementById('ppNew')?.focus(),60);return;}
+  if(b.id==='ppCancel'){SYNC.ppForm=false;fillTeam();return;}
+  if(b.id==='ppSave'){const a=document.getElementById('ppNew').value,c=document.getElementById('ppAgain').value;
+    if(a.length<6){toast('Use at least 6 characters');return;}if(a!==c){toast('The two entries do not match');return;}
+    hqJson('hq/passphrase',{pass:a}).then(r=>{toast(r.text);if(r.ok){SYNC.ppForm=false;SYNC.stAt=0;}fillTeam();});return;}
+  if(b.id==='ppRemove'){if(!confirm('Remove the passphrase? The saved session stays on this laptop without encryption.'))return;hqJson('hq/passphrase',{pass:''}).then(r=>{toast(r.text);SYNC.stAt=0;fillTeam();});return;}
   if(b.id==='teamJoin'){const c=(document.getElementById('teamCode').value||'').trim().toUpperCase();if(!c){toast('Enter the access code');return;}
     const nm=document.getElementById('teamName'),cl=document.getElementById('teamCall');
     if(nm&&nm.value.trim()){S.op.name=nm.value.trim();S.op.call=(cl.value||'').trim();if(!F('findings').analyst)F('findings').analyst=S.op.name;renderBar();}
     SYNC.code=c;document.getElementById('teamDlg').close();if(!S.op.name){openOp();toast('Enter your name to join');return;}teamConnect();}
 });
+
+/* ============ Section net (chat) ============ */
+// One channel per HQ. Messages go through the same journal as everything else, so they are saved with
+// Pause session and kept in order. The White Cell never sees them. Orders, SITREPs and RFIs keep their templates:
+// anything worth keeping is turned into a log entry, finding, RFI or task from the message itself.
+const NET={pane:'log',seenN:0,sel:null,re:null,flash:new Set(),used:{}};
+const netMsgs=()=>S.net.filter(x=>x.type==='msg');
+const netAcks=id=>S.net.filter(x=>x.type==='ack'&&x.ref===id);
+const netMine=x=>x.origin===S.sid||(!!S.op.name&&x.by===S.op.name&&(x.call||'')===(S.op.call||''));
+const netOthers=()=>netMsgs().filter(x=>!netMine(x));
+const netLive=()=>!!(SYNC.joinedOnce&&SYNC.joinedOnce[SYNC.serverId]);
+const netOn=()=>!!SYNC.joined;
+function netVisible(){return NET.pane==='net'&&!document.hidden&&(window.innerWidth>1180||document.getElementById('log').classList.contains('open'));}
+function setPane(p){
+  if(p==='net'&&!netOn())p='log';
+  NET.pane=p;
+  document.getElementById('logPane').hidden=p!=='log';document.getElementById('netPane').hidden=p!=='net';
+  document.querySelectorAll('.lt').forEach(b=>b.classList.toggle('on',b.dataset.pane===p));
+  if(p==='net'){renderNet(true);setTimeout(()=>document.getElementById('netText').focus(),50);}
+}
+function netWho(x){return `${x.call?x.call+' ':''}${x.by||'Unnamed'}`;}
+function netItem(x){
+  const mine=netMine(x),acks=netAcks(x.id),sel=NET.sel===x.id,ts=new Date(x.ts);
+  let ack='';
+  if(x.cmd){
+    if(mine)ack=`<div class="ackl">${acks.length?'Acknowledged by '+esc([...new Set(acks.map(netWho))].join(', ')):'<span class="muted">Waiting for acknowledgement</span>'}</div>`;
+    else ack=acks.some(netMine)?'<div class="ackl">Acknowledged</div>':`<div class="acts"><button class="btn sm primary" data-netack="${esc(x.id)}">Acknowledge</button></div>`;
+  }
+  const acts=sel?`<div class="acts"><button class="btn sm" data-netreply="${esc(x.id)}">Reply</button><span class="muted" style="align-self:center">Use as</span><button class="btn sm" data-netuse="log" data-id="${esc(x.id)}">Log entry</button><button class="btn sm" data-netuse="finding" data-id="${esc(x.id)}">Finding</button><button class="btn sm" data-netuse="rfi" data-id="${esc(x.id)}">RFI</button>${canCommand()?`<button class="btn sm" data-netuse="task" data-id="${esc(x.id)}">Task</button>`:''}</div>`:'';
+  return `<li class="${mine?'me ':''}${x.cmd?'cmd ':''}${esc(x.prec||'ROUTINE')}${sel?' sel':''}" data-netsel="${esc(x.id)}">
+   <div class="mh"><b>${esc(netWho(x))}</b>${x.cmd?'<span class="rtag">CMD</span>':''}<span>${dtg(ts)}</span>${S.hHour?`<span>${hplus(ts)}</span>`:''}${x.prec&&x.prec!=='ROUTINE'?`<span class="pt ${esc(x.prec)}">${esc(x.prec)}</span>`:''}${NET.used[x.id]?`<span class="used">→ ${esc(NET.used[x.id])}</span>`:''}</div>
+   ${x.re?`<div class="re">re ${esc(x.re.call||'')}: ${esc(x.re.text||'')}</div>`:''}
+   <div class="mt">${esc(x.text)}</div>${ack}${acts}</li>`;
+}
+function renderNet(force){
+  const on=netOn();
+  document.getElementById('netBtn').hidden=!on;document.getElementById('ltabs').hidden=!on;
+  if(!on&&NET.pane==='net')setPane('log');
+  if(!on)return;
+  const ul=document.getElementById('netList'),list=netMsgs();
+  if(netVisible())NET.seenN=netOthers().length;
+  const unread=Math.max(0,netOthers().length-NET.seenN);
+  ['netCount','netTabCount'].forEach(id=>{const el=document.getElementById(id);el.hidden=!unread;el.textContent=unread;});
+  if(NET.pane!=='net'&&!force)return;
+  const atEnd=ul.scrollHeight-ul.scrollTop-ul.clientHeight<60;
+  ul.innerHTML=list.length?list.map(netItem).join(''):'<li class="empty">Nothing on the net yet. Everyone connected to this HQ sees what you send here.</li>';
+  if(atEnd||force)ul.scrollTop=ul.scrollHeight;
+  const r=document.getElementById('netRe');
+  r.innerHTML=NET.re?`<span class="reply">Reply to ${esc(NET.re.call||'')}: ${esc(NET.re.text)} <button class="x" data-netunre aria-label="Cancel reply">×</button></span>`:'';
+}
+function netSend(text,prec,re){
+  text=String(text||'').trim();if(!text)return;
+  if(!S.op.name){openOp();toast('Set your name first');return;}
+  S.net.push({id:nid('n'),type:'msg',text:text.slice(0,2000),prec:prec||'ROUTINE',re:re||null,ts:new Date(),by:me(),call:S.op.call||'',cmd:canCommand(),origin:S.sid});
+  NET.re=null;NET.sel=null;scheduleSync(0);renderNet(true);
+}
+function netIncoming(recs){
+  const live=netLive(),others=recs.filter(x=>x.type==='msg'&&!netMine(x));
+  if(!live)NET.seenN+=others.length;           // backlog after a join or reload: not news
+  let banner=false;
+  if(live&&others.length){
+    const last=others[others.length-1],top=others.some(x=>x.prec==='FLASH')?'FLASH':others.some(x=>x.prec==='PRIORITY')?'PRIORITY':'ROUTINE';
+    others.filter(x=>x.prec==='FLASH').forEach(x=>{NET.flash.add(x.id);banner=true;});
+    if(!netVisible())toast(`${last.prec!=='ROUTINE'?last.prec+' · ':''}${netWho(last)}: ${String(last.text).slice(0,60)}`);
+    if(top!=='ROUTINE'||others.some(x=>x.cmd))alertBeep();
+  }
+  renderNet();
+  if(banner)softRender();
+}
+function netBanners(){
+  return [...NET.flash].map(id=>S.net.find(x=>x.id===id)).filter(Boolean).map(x=>`<div class="banner inject"><b>FLASH on the net</b><span><strong>${esc(x.text)}</strong> · ${esc(netWho(x))}, ${esc(ldtg(new Date(x.ts)))}</span><button class="btn sm" data-netview="${esc(x.id)}">Open the net</button><button class="btn sm primary" data-netgot="${esc(x.id)}">Got it</button></div>`).join('');
+}
+function netAck(id){
+  const x=S.net.find(y=>y.id===id);if(!x||netAcks(id).some(netMine))return;
+  S.net.push({id:nid('n'),type:'ack',ref:id,ts:new Date(),by:me(),call:S.op.call||'',cmd:canCommand(),origin:S.sid});
+  NET.flash.delete(id);scheduleSync(0);renderNet(true);softRender();
+}
+function closeAsideSmall(){if(window.innerWidth<=1180)document.getElementById('log').classList.remove('open');}
+function netUse(kind,id){
+  const x=S.net.find(y=>y.id===id);if(!x)return;
+  const src=`From the net, ${dtg(new Date(x.ts))} Z, ${netWho(x)}: ${x.text}`;
+  if(kind==='log'){addLog('neutral',`NET ${netWho(x)}: ${x.text}`,'Section net');NET.used[id]='Log';toast('Added to the session log');renderNet(true);return;}
+  if(kind==='finding'){const f=F('findings');if(!f.analyst)f.analyst=me();if(!(f.ioa||'').trim())f.ioa=x.text.split('\n')[0].slice(0,140);f.notes=((f.notes||'').trim()?f.notes+'\n':'')+src;NET.used[id]='Finding';cur='findings';toast('Copied into a new finding: check it, then Record finding');}
+  if(kind==='rfi'){const f=F('rfi');f.details=x.text;NET.used[id]='RFI';cur='rfi';toast('Copied into a new RFI: check it, then Submit RFI');}
+  if(kind==='task'){if(!canCommand())return;S.tasks.push({id:nid('t'),who:'',task:x.text.slice(0,500),due:'',status:'Assigned',phase:curPhase()});NET.used[id]='Task';cur='ops';toast('Task added to the board: pick who does it');}
+  NET.sel=null;renderNet(true);closeAsideSmall();render();window.scrollTo(0,0);
+}
+document.getElementById('netList').addEventListener('click',e=>{
+  if(e.target.closest('button'))return;
+  const li=e.target.closest('li[data-netsel]');if(!li)return;
+  if(window.getSelection&&String(window.getSelection()).length)return;   // selecting text, not the message
+  NET.sel=NET.sel===li.dataset.netsel?null:li.dataset.netsel;renderNet(true);
+});
+document.getElementById('netText').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();document.getElementById('netSend').click();}});
+document.getElementById('netText').addEventListener('input',e=>{const t=e.target;t.style.height='auto';t.style.height=Math.min(140,t.scrollHeight+2)+'px';});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderNet();});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pane){setPane(b.dataset.pane);renderNet();return;}
+  if(b.id==='netBtn'){document.getElementById('log').classList.add('open');setPane('net');return;}
+  if(b.id==='logBtn'){setPane('log');return;}
+  if(b.id==='netSend'){const t=document.getElementById('netText'),p=document.getElementById('netPrec');netSend(t.value,p.value,NET.re);t.value='';t.style.height='';p.value='ROUTINE';t.focus();return;}
+  if(b.dataset.quick){const re=NET.re||(()=>{const o=netOthers();const l=o[o.length-1];return l?{id:l.id,call:l.call||l.by,text:String(l.text).slice(0,60)}:null;})();netSend(b.dataset.quick,'ROUTINE',re);return;}
+  if(b.dataset.netreply){const x=S.net.find(y=>y.id===b.dataset.netreply);if(x){NET.re={id:x.id,call:x.call||x.by,text:String(x.text).slice(0,60)};NET.sel=null;renderNet(true);document.getElementById('netText').focus();}return;}
+  if(b.dataset.netunre!==undefined){NET.re=null;renderNet(true);return;}
+  if(b.dataset.netack){netAck(b.dataset.netack);return;}
+  if(b.dataset.netuse){netUse(b.dataset.netuse,b.dataset.id);return;}
+  if(b.dataset.netview){NET.flash.delete(b.dataset.netview);document.getElementById('log').classList.add('open');setPane('net');softRender();return;}
+  if(b.dataset.netgot){NET.flash.delete(b.dataset.netgot);softRender();return;}
+});
+document.getElementById('netDeck').addEventListener('change',e=>{S.netInDeck=e.target.checked;});
 
 /* ============ Findings journal PDF ============ */
 async function loadPdfLib(){
@@ -1771,7 +1988,8 @@ function snapshot(){
     evidence:S.findings.filter(f=>!f.dupOf).flatMap(f=>(f.artifacts||[]).map(a=>({name:a.name,mode:a.mode==='file'?'Attached':'Reference',sha:a.sha||'',by:a.by||f.by,when:dtg(new Date(a.ts)),loc:a.loc||'',size:a.size?fmtSize(a.size):''}))),
     images:[],
     iocs:iocTable().map(x=>({type:x.type,value:defang(x.value,x.type),by:[...x.by].join(', '),first:dtg(x.first),count:x.count})),
-    log:S.log.filter(e=>!e.dupOf).map(e=>({dtg:dtg(e.ts),loc:local(e.ts),h:hplus(e.ts),by:e.by||'',type:e.type,text:e.text}))};
+    log:S.log.filter(e=>!e.dupOf).map(e=>({dtg:dtg(e.ts),loc:local(e.ts),h:hplus(e.ts),by:e.by||'',type:e.type,text:e.text})),
+    net:S.netInDeck?netMsgs().map(x=>({dtg:dtg(new Date(x.ts)),by:netWho(x),prec:x.prec||'ROUTINE',text:(x.re?`(re ${x.re.call}) `:'')+x.text,acks:netAcks(x.id).length})):[]};
 }
 /* BUILD_DECK_START */
 function buildDeck(pptx,d){
@@ -1816,6 +2034,8 @@ function buildDeck(pptx,d){
       ...d.log.slice(i,i+per).map(e=>[{text:e.dtg,options:{fontFace:'Consolas',fontSize:10}},{text:e.loc,options:{fontFace:'Consolas',fontSize:10}},{text:e.h,options:{fontFace:'Consolas',fontSize:10}},{text:e.by,options:{fontSize:11}},{text:e.text.replace(/\n/g,'  '),options:{color:TYPE[e.type]||INK,bold:e.type==='command'}}])],
       {...tblOpt([1.6,1.1,0.9,1.5,W-6.1],11),margin:0.05});
   }
+  for(let i=0;i<(d.net||[]).length;i+=12){const s=slide('Section net',`Messages ${i+1} to ${Math.min(i+12,d.net.length)} of ${d.net.length}`);
+    s.addTable([[H('DTG (Z)'),H('From'),H('Prec'),H('Message')],...d.net.slice(i,i+12).map(x=>[{text:x.dtg,options:{fontFace:'Consolas',fontSize:10}},{text:x.by,options:{fontSize:11}},{text:x.prec==='ROUTINE'?'':x.prec,options:{bold:true,color:x.prec==='FLASH'?RED:AMBER,fontSize:10}},x.text+(x.acks?`  (${x.acks} ack)`:'')])],{...tblOpt([1.6,2.2,1.1,W-5.9],11),margin:0.05});}
   d.sitreps.forEach((r,i)=>kv(slide('SITREP '+(i+1),r.prec+'  to '+r.to),[['Status',r.status],['Since last SITREP',r.since],['Current actions',r.now],['Blockers',r.block],['Next SITREP due',r.next]]));
   (d.rfis||[]).forEach((r,i)=>kv(slide('RFI '+(i+1),r.reason),[['Unit',r.unit],['Time of request',r.time],['Location / Network / Host',r.loc],['Request details',r.details],['Reason',r.reason],['Receive info by',r.by]]));
   (d.rfcs||[]).forEach((r,i)=>kv(slide('Request for change '+(i+1),r.title),[['Targeted asset',r.asset],['Justification',r.just],['Requires down time',r.down],['Planned start',r.start],['Planned end',r.end],['Implementation plan',r.impl],['Backout plan',r.backout],['Risk and impact',r.risk],['Test plan',r.test]]));

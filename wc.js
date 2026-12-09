@@ -9,118 +9,129 @@
  */
 'use strict';
 /*
- * Cyber Battle Pro, White Cell console
- * Finds the team HQs on the exercise network, connects to each with the exercise code,
- * and serves the White Cell console on http://localhost (this laptop only).
+ * Cyber Battle Pro, White Cell console (2.0)
+ * The White Cell is a small server on the exercise network. Each IC connects their HQ to it
+ * from the Section panel of the app (address shown on this screen plus the exercise code).
+ * The HQ opens the connection, so the White Cell never has to search the network for teams.
+ *
+ * One port (8450) serves both:
+ *   - http://localhost:8450  the White Cell console, this laptop only
+ *   - wss://<this laptop>:8450/link  the HQ link, TLS with a self signed certificate
+ *     that HQs pin by fingerprint (the fingerprint is shown on the console to compare)
+ *
  * The White Cell sees a summary of each team and the RFIs and RFCs addressed to WC.
- * It answers RFIs and sends injects. The console state is checkpointed to the sessions folder
- * so an exercise paused overnight resumes with its teams, answers and injects.
+ * It answers RFIs, decides RFCs and sends injects. The console state is checkpointed to the
+ * sessions folder so an exercise paused overnight resumes with its teams, answers and injects.
  */
 const http = require('http');
 const https = require('https');
+const net = require('net');
 const os = require('os');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const WebSocket = require('ws');
-const { WebSocketServer } = WebSocket;
+const { WebSocketServer } = require('ws');
 
-const SVC = '_cbp-hq._tcp.local';
+const SVC = '_cbp-wc._tcp.local';
+const MDNS_HOST = 'white-cell.local';
 
-exports.start = async function start({ args, ask, openBrowser, genCode, VERSION, store, DATA_DIR, resume, onStop }) {
+exports.start = async function start({ args, openBrowser, genCode, VERSION, store, DATA_DIR, resume, onStop }) {
   const str = v => (v && v !== true ? String(v) : '');
-  const tty = process.stdin.isTTY && !args['no-prompt'];
   const NOSAVE = !!args['no-save'];
-  const SAVE = { file: '', pass: '', dirty: false, timer: null, busy: false, at: 0, startedAt: new Date().toISOString() };
-  let CODE = resume ? resume.payload.code : str(args['wc-code']).toUpperCase().trim();
-  if (!CODE && tty) CODE = (await ask('\n  WHITE CELL\n\n  Exercise code (press Enter to generate one): ')).toUpperCase().trim();
-  if (!CODE) CODE = genCode();
+  const SAVE = { file: '', pass: '', dirty: false, timer: null, busy: false, at: 0, error: '', startedAt: new Date().toISOString() };
+  // No questions at start: the exercise code is generated (or given with --wc-code) and the passphrase is set from the console
+  const CODE = (resume ? resume.payload.code : str(args['wc-code']).toUpperCase().trim()) || genCode();
+  // Command view: read only, on https://<this laptop>:8450/view, with its own code so it never reveals the exercise code
+  let OBS = (resume && resume.payload.obsCode) || str(args['view-code']).toUpperCase().trim() || genCode();
+  while (OBS === CODE) OBS = genCode();
   if (resume) { SAVE.file = resume.file; SAVE.pass = resume.pass || ''; SAVE.startedAt = resume.payload.startedAt || SAVE.startedAt; }
-  else if (!NOSAVE) {
-    SAVE.pass = str(args.passphrase);
-    if (!SAVE.pass && tty) for (;;) {
-      const p = await store.askHidden('  Passphrase to protect the saved White Cell session (press Enter for none): ');
-      if (!p) break;
-      if (p.length < 6) { console.log('  Use at least 6 characters, or press Enter for none.'); continue; }
-      if (await store.askHidden('  Type it again: ') === p) { SAVE.pass = p; break; }
-      console.log('  The two entries do not match.');
-    }
-    SAVE.file = store.newFile(DATA_DIR, 'wc', 'white-cell');
-  }
+  else if (!NOSAVE) { SAVE.pass = str(args.passphrase); SAVE.file = store.newFile(DATA_DIR, 'wc', 'white-cell'); }
   const PORT = Number(args.port) || 8450;
-  const hqs = new Map();            // key -> hq
+  const hqs = new Map();            // serverId of the HQ -> hq
   const injects = [];               // {id, text, prec, keys, at, sentAt, status}
-  const uiClients = new Set();
-  let uiTimer = null;
+  const refused = [];               // last refused link attempts, shown on the console
+  const failures = new Map();       // ip -> timestamps of wrong codes
+  const uiClients = new Set(), viewers = new Set();
+  let uiTimer = null, FINGERPRINT = '';
   const short = k => crypto.createHash('sha1').update(k).digest('hex').slice(0, 6);
   const log = s => console.log(`  [${new Date().toISOString().slice(11, 16)}Z] ${s}`);
+  const safeEqual = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
-  /* ---------- HQ connections ---------- */
-  function addHq(address, team, source) {
-    address = String(address || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
-    if (!/^[\w.-]+:\d{2,5}$/.test(address)) return false;
-    if (hqs.has(address)) { const h = hqs.get(address); if (team && !h.team) h.team = team; return true; }
-    const h = { key: address, address, team: team || '', source, status: 'connecting', reason: '', fp: '', summary: null, items: new Map(), retry: 0, ws: null, timer: null, stopped: false };
-    hqs.set(address, h); connect(h); pushUi(); markDirty();
-    return true;
-  }
-  // An HQ resumed on another address (new IP in the morning) comes back with the same server ID: fold the old entry into the new one
-  function merge(into, serverId) {
-    for (const old of [...hqs.values()]) {
-      if (old === into || old.serverId !== serverId) continue;
-      for (const [k, v] of old.items) if (!into.items.has(k)) into.items.set(k, v);
-      if (old.pending && old.pending.length) (into.pending = into.pending || []).push(...old.pending);
-      into.team = into.team || old.team;
-      injects.forEach(inj => { inj.keys = inj.keys.map(k => k === old.key ? into.key : k); });
-      old.stopped = true; clearTimeout(old.timer); try { old.ws && old.ws.close(); } catch (e) {}
-      hqs.delete(old.key);
-      log(`${into.team || into.address} is back on a new address (${into.address})`);
-    }
-  }
-  function connect(h) {
-    clearTimeout(h.timer);
-    if (h.stopped) return;
-    h.status = 'connecting'; pushUi();
-    let ws;
-    try { ws = new WebSocket(`wss://${h.address}/ws`, { rejectUnauthorized: false, headers: { Origin: `https://${h.address}` }, handshakeTimeout: 8000 }); }
-    catch (e) { h.status = 'offline'; h.reason = e.message; return later(h); }
-    h.ws = ws;
-    ws.on('upgrade', res => {
-      try {
-        const fp = res.socket.getPeerCertificate().fingerprint256 || '';
-        if (h.fp && fp && fp !== h.fp) { h.status = 'blocked'; h.reason = 'Certificate changed. Remove and add this HQ again only if the IC confirms the new fingerprint.'; h.stopped = true; ws.terminate(); pushUi(); return; }
-        h.fp = h.fp || fp;
-      } catch (e) {}
-    });
-    ws.on('open', () => ws.send(JSON.stringify({ t: 'wchello', code: CODE })));
+  /* ---------- HQ links (the HQ connects to us) ---------- */
+  function onLink(ws, req) {
+    const ip = (req.socket.remoteAddress || '').replace('::ffff:', '');
+    const now = Date.now(), fails = (failures.get(ip) || []).filter(t => now - t < 600000);
+    const deny = reason => { try { ws.send(JSON.stringify({ t: 'denied', reason })); } catch (e) {} setTimeout(() => ws.close(4001, 'Denied'), 50); };
+    if (fails.length >= 10) return deny('Too many wrong codes from this laptop. Wait a few minutes.');
+    let h = null;
+    const helloTimer = setTimeout(() => { if (!h) ws.close(4001, 'No hello'); }, 10000);
+    ws.isAlive = true; ws.on('pong', () => { ws.isAlive = true; });
     ws.on('message', raw => {
       let m; try { m = JSON.parse(raw); } catch (e) { return; }
-      if (m.t === 'denied') { h.status = 'refused'; h.reason = m.reason || 'Refused'; h.stopped = /code/i.test(h.reason); pushUi(); return; }
-      if (m.t === 'wcwelcome') {
-        if (h.serverId && h.serverId !== m.serverId) h.items.clear();
-        merge(h, m.serverId);
-        h.serverId = m.serverId; h.summary = m.summary; h.team = m.summary.team || h.team; h.paused = false;
-        h.status = 'online'; h.reason = ''; h.retry = 0; log(`Connected to ${h.team} (${h.address})`);
-        flushPending(h); pushUi(); markDirty(); return;
+      if (!h) {
+        if (m.t !== 'hqhello') return;
+        clearTimeout(helloTimer);
+        const team = String(m.team || '').slice(0, 40), sid = String(m.serverId || '').slice(0, 40);
+        if (!safeEqual(String(m.code || '').toUpperCase().trim(), CODE)) {
+          fails.push(now); failures.set(ip, fails);
+          note({ ip, team, reason: 'Wrong exercise code' }); log(`Refused ${team || 'an HQ'} from ${ip}: wrong exercise code`);
+          return deny('Wrong exercise code. Check the code shown on the White Cell screen.');
+        }
+        if (!/^[\w-]{4,40}$/.test(sid)) return deny('This HQ is too old for this White Cell. Update every laptop to the same version.');
+        h = hqs.get(sid);
+        if (!h) { h = { key: sid, serverId: sid, team: '', address: '', summary: null, items: new Map(), pending: [], ws: null, status: 'offline' }; hqs.set(sid, h); }
+        if (h.ws && h.ws !== ws) { try { h.ws.terminate(); } catch (e) {} }     // the same HQ came back on a new connection
+        h.ws = ws; h.team = team || h.team; h.address = ip; h.summary = m.summary || h.summary; h.status = 'online'; h.paused = false; h.ended = false;
+        ws.send(JSON.stringify({ t: 'accepted', version: VERSION }));
+        log(`${h.team || 'HQ'} connected from ${ip}`);
+        flushPending(h); pushUi(); markDirty();
+        return;
       }
       if (m.t === 'wcsummary') { h.summary = m.summary; pushUi(); markDirty(); return; }
-      if (m.t === 'hqpaused') { h.paused = true; log(`${h.team || h.address} paused the exercise`); pushUi(); return; }
-      if (m.t === 'entries') { for (const it of m.items || []) h.items.set(it.kind + ':' + it.id, it); pushUi(); markDirty(); }
+      if (m.t === 'hqpaused') { h.paused = true; log(`${h.team} paused the exercise`); pushUi(); markDirty(); return; }
+      if (m.t === 'hqended') { h.ended = true; log(`${h.team} ended its session`); pushUi(); markDirty(); return; }
+      if (m.t === 'bye') { h.left = true; return; }
+      if (m.t === 'entries') { for (const it of (m.items || []).slice(0, 500)) if (it && it.kind && it.id) h.items.set(it.kind + ':' + it.id, it); pushUi(); markDirty(); }
     });
-    ws.on('close', () => { if (h.ws !== ws) return; h.ws = null; if (h.status !== 'refused' && h.status !== 'blocked') { h.status = h.paused ? 'paused' : 'offline'; later(h); } pushUi(); });
-    ws.on('error', e => { h.reason = e.code || e.message; });
+    ws.on('close', () => {
+      clearTimeout(helloTimer);
+      if (!h || h.ws !== ws) return;
+      h.ws = null; h.status = h.ended ? 'ended' : h.paused ? 'paused' : h.left ? 'left' : 'offline'; h.left = false;
+      log(`${h.team || 'HQ'} ${h.status === 'offline' ? 'connection lost' : h.status}`);
+      pushUi();
+    });
+    ws.on('error', () => {});
   }
-  function later(h) { if (h.stopped) return; h.timer = setTimeout(() => connect(h), h.paused ? 30000 : Math.min(15000, 2000 * 2 ** Math.min(h.retry++, 3))); pushUi(); }
+  function onViewer(ws, req) {
+    const ip = (req.socket.remoteAddress || '').replace('::ffff:', '');
+    const now = Date.now(), fails = (failures.get(ip) || []).filter(t => now - t < 600000);
+    const deny = reason => { try { ws.send(JSON.stringify({ t: 'denied', reason })); } catch (e) {} setTimeout(() => ws.close(4001, 'Denied'), 50); };
+    if (fails.length >= 10) return deny('Too many wrong codes from this computer. Wait a few minutes.');
+    const t = setTimeout(() => { if (!viewers.has(ws)) ws.close(4001, 'No hello'); }, 10000);
+    ws.on('message', raw => {
+      if (viewers.has(ws)) return;           // read only: nothing a viewer sends is used
+      let m; try { m = JSON.parse(raw); } catch (e) { return; }
+      if (m.t !== 'hello') return;
+      clearTimeout(t);
+      if (!safeEqual(String(m.code || '').toUpperCase().trim(), OBS)) { fails.push(now); failures.set(ip, fails); note({ ip, team: 'Command view', reason: 'Wrong observer code' }); return deny('Wrong code. Use the command view code shown on the White Cell console.'); }
+      viewers.add(ws); ws.send(JSON.stringify(viewState())); log(`Command view opened from ${ip}`); pushUi();
+    });
+    ws.on('close', () => { clearTimeout(t); if (viewers.delete(ws)) pushUi(); });
+    ws.on('error', () => {});
+  }
+  function note(x) { refused.unshift({ ...x, at: new Date().toISOString() }); refused.length = Math.min(refused.length, 8); pushUi(); }
+  setInterval(() => linkWss.clients.forEach(ws => { if (!ws.isAlive) return ws.terminate(); ws.isAlive = false; try { ws.ping(); } catch (e) {} }), 25000);
   function sendTo(h, items) {
     markDirty();
     if (h.ws && h.ws.readyState === 1 && h.status === 'online') { h.ws.send(JSON.stringify({ t: 'wcpush', items })); return true; }
-    (h.pending = h.pending || []).push(...items); return false;
+    h.pending.push(...items); return false;     // delivered when the HQ reconnects
   }
+  function flushPending(h) { if (h.pending.length) { const p = h.pending; h.pending = []; sendTo(h, p); } }
 
   /* ---------- Saved session ---------- */
   function snapshot() {
-    return { v: 1, app: VERSION, code: CODE, startedAt: SAVE.startedAt,
-      hqs: [...hqs.values()].map(h => ({ key: h.key, address: h.address, team: h.team, source: h.source, serverId: h.serverId || '', summary: h.summary, pending: h.pending || [], items: [...h.items.values()] })),
+    return { v: 2, app: VERSION, code: CODE, obsCode: OBS, startedAt: SAVE.startedAt,
+      hqs: [...hqs.values()].map(h => ({ key: h.key, serverId: h.serverId, address: h.address, team: h.team, summary: h.summary, pending: h.pending, status: h.status, items: [...h.items.values()] })),
       injects: injects.map(({ timer, ...x }) => x) };
   }
   const meta = () => ({ kind: 'wc', team: 'White Cell', incident: CODE });
@@ -140,18 +151,26 @@ exports.start = async function start({ args, ask, openBrowser, genCode, VERSION,
   function saveNow() {
     if (!SAVE.file) return false;
     clearTimeout(SAVE.timer); SAVE.timer = null;
-    try { store.save(SAVE.file, snapshot(), SAVE.pass, meta()); SAVE.at = Date.now(); SAVE.dirty = false; return true; } catch (e) { console.log('  Could not save: ' + e.message); return false; }
+    try { store.save(SAVE.file, snapshot(), SAVE.pass, meta()); SAVE.at = Date.now(); SAVE.dirty = false; SAVE.error = ''; return true; }
+    catch (e) { SAVE.error = e.message; console.log('  Could not save: ' + e.message); return false; }
   }
-  if (onStop) onStop(() => saveNow() ? 'White Cell stopped. The session is saved: start CBP-HQ again and choose it to resume.' : '');
+  if (onStop) onStop(() => {
+    for (const h of hqs.values()) if (h.ws) { try { h.ws.send(JSON.stringify({ t: 'wcpaused' })); } catch (e) {} }
+    return saveNow() ? 'White Cell stopped. The session is saved: start CBP-HQ again and choose it to resume.' : '';
+  });
   if (resume) {
     const d = resume.payload;
+    const rekey = new Map();
     for (const x of d.hqs || []) {
-      // Certificate pins are not carried over: an HQ laptop that changed address overnight gets a new certificate
-      const h = { key: x.key, address: x.address, team: x.team || '', source: x.source, status: 'connecting', reason: '', fp: '', summary: x.summary || null, serverId: x.serverId || '',
-        items: new Map((x.items || []).map(it => [it.kind + ':' + it.id, it])), pending: x.pending || [], retry: 0, ws: null, timer: null, stopped: false, paused: true };
-      hqs.set(h.key, h);
+      // 1.9 files keyed teams by address; 2.0 keys them by the HQ's server ID, which survives a new IP overnight
+      const sid = x.serverId || x.key;
+      rekey.set(x.key, sid);
+      const h = { key: sid, serverId: sid, address: String(x.address || '').replace(/:\d+$/, ''), team: x.team || '', summary: x.summary || null,
+        items: new Map((x.items || []).map(it => [it.kind + ':' + it.id, it])), pending: x.pending || [], ws: null, status: x.status === 'ended' ? 'ended' : 'paused', ended: x.status === 'ended' };
+      hqs.set(sid, h);
     }
     for (const inj of d.injects || []) {
+      inj.keys = (inj.keys || []).map(k => rekey.get(k) || k);
       // A scheduled inject whose time passed during the pause is held for the White Cell to send or cancel
       if (inj.status === 'scheduled') {
         const at = new Date(inj.at).getTime();
@@ -160,68 +179,6 @@ exports.start = async function start({ args, ask, openBrowser, genCode, VERSION,
       injects.push(inj);
     }
   }
-  function flushPending(h) { if (h.pending && h.pending.length) { const p = h.pending; h.pending = []; sendTo(h, p); } }
-
-  /* ---------- Discovery (mDNS) ---------- */
-  let mdns = null;
-  try {
-    mdns = require('multicast-dns')();
-    mdns.on('response', r => {
-      const all = [...(r.answers || []), ...(r.additionals || [])];
-      for (const p of all.filter(x => x.type === 'PTR' && String(x.name).toLowerCase() === SVC)) {
-        const srv = all.find(x => x.type === 'SRV' && x.name === p.data);
-        if (!srv) continue;
-        const a = all.find(x => x.type === 'A' && String(x.name).toLowerCase() === String(srv.data.target).toLowerCase());
-        const txt = all.find(x => x.type === 'TXT' && x.name === p.data);
-        let team = '', wc = '1';
-        if (txt) for (const b of [].concat(txt.data)) { const t = String(b); if (t.startsWith('team=')) team = t.slice(5); if (t.startsWith('wc=')) wc = t.slice(3); }
-        if (a && wc !== '0') addHq(`${a.data}:${srv.data.port}`, team, 'found');
-      }
-    });
-    mdns.on('error', () => {});
-    const q = () => { try { mdns.query({ questions: [{ name: SVC, type: 'PTR' }] }); } catch (e) {} };
-    q(); setInterval(q, 8000);
-  } catch (e) { console.log('  Automatic discovery unavailable: add HQs by address in the console.'); }
-  /* ---------- Discovery (network scan) ----------
-     mDNS is often blocked on exercise networks or sent out the wrong adapter (VMware, Hyper-V).
-     So the White Cell also checks its own /24 for HQs on the HQ port. One HTTPS request per address,
-     the same port analysts already use, so no firewall change is needed on the HQ laptops. */
-  const VIRTUAL = /(vethernet|hyper-v|wsl|virtualbox|vbox|vmware|vmnet|docker|br-|veth|loopback|bluetooth|tailscale|zerotier|utun|tun|tap|vpn|npcap)/i;
-  const PORTS = [8443, ...String(str(args['scan-ports']) || '').split(',').map(Number).filter(n => n > 0 && n < 65536)];
-  let scanning = false, lastScan = null, scanFound = 0;
-  function probe(ip, port) {
-    return new Promise(res => {
-      const req = https.get({ host: ip, port, path: '/cbp/info', rejectUnauthorized: false, timeout: 1200, agent: false }, r => {
-        let b = ''; r.on('data', d => { b += d; if (b.length > 4096) r.destroy(); });
-        r.on('end', () => { try { res(JSON.parse(b)); } catch (e) { res(null); } });
-      });
-      req.on('timeout', () => req.destroy()); req.on('error', () => res(null));
-    });
-  }
-  async function scan() {
-    if (scanning || args['no-scan']) return;
-    scanning = true; pushUi();
-    const mine = [], targets = [];
-    for (const [name, list] of Object.entries(os.networkInterfaces())) for (const a of list || []) {
-      if (!(a.family === 'IPv4' || a.family === 4) || a.internal || a.address.startsWith('169.254.') || VIRTUAL.test(name) || /^192\.168\.56\./.test(a.address)) continue;
-      mine.push(a.address);
-      const b = a.address.split('.').slice(0, 3).join('.');
-      for (let i = 1; i < 255; i++) for (const port of PORTS) targets.push([`${b}.${i}`, port]);
-    }
-    let found = 0, idx = 0;
-    const worker = async () => {
-      while (idx < targets.length) {
-        const [ip, port] = targets[idx++];
-        if (hqs.has(`${ip}:${port}`)) continue;
-        const info = await probe(ip, port);
-        if (info && info.app === 'cbp' && info.wc !== false) { found++; addHq(`${ip}:${port}`, info.hq || '', 'found'); }
-      }
-    };
-    await Promise.all(Array.from({ length: 64 }, worker));
-    scanning = false; lastScan = new Date().toISOString(); scanFound = found; pushUi();
-  }
-  setTimeout(scan, 300); setInterval(scan, 45000);
-  [].concat(args.hq || []).filter(x => x && x !== true).forEach(a => String(a).split(',').forEach(x => addHq(x, '', 'manual')));
 
   /* ---------- Actions from the console ---------- */
   function sendInject(inj) {
@@ -230,14 +187,22 @@ exports.start = async function start({ args, ask, openBrowser, genCode, VERSION,
       const h = hqs.get(key); if (!h) continue;
       sendTo(h, [{ kind: 'wcmsg', id: `${inj.id}.${short(key)}`, data: { type: 'inject', inject: inj.id, text: inj.text, prec: inj.prec, ts: inj.sentAt } }]);
     }
-    log(`Inject sent to ${inj.keys.length} HQ(s)`);
+    log(`Inject sent to ${inj.keys.length} team(s)`);
     pushUi();
   }
   function onUi(m) {
-    if (m.t === 'add') { if (!addHq(m.address, '', 'manual')) uiNotice('Use an address like 192.168.1.20:8443 or cpt1.local:8443'); return; }
-    if (m.t === 'scan') { scan(); return; }
-    if (m.t === 'remove') { const h = hqs.get(m.key); if (h) { h.stopped = true; clearTimeout(h.timer); try { h.ws && h.ws.close(); } catch (e) {} hqs.delete(m.key); pushUi(); markDirty(); } return; }
-    if (m.t === 'retry') { const h = hqs.get(m.key); if (h) { h.stopped = false; h.retry = 0; connect(h); } return; }
+    if (m.t === 'remove') {
+      const h = hqs.get(m.key); if (!h) return;
+      if (h.ws) { try { h.ws.send(JSON.stringify({ t: 'denied', reason: 'Removed by the White Cell.' })); } catch (e) {} setTimeout(() => { try { h.ws && h.ws.close(4001, 'Removed'); } catch (e) {} }, 50); }
+      hqs.delete(m.key); pushUi(); markDirty(); return;
+    }
+    if (m.t === 'passphrase') {
+      if (!SAVE.file) return uiNotice('This White Cell was started with --no-save: nothing is saved to disk.');
+      const p = String(m.pass || '');
+      if (p && p.length < 6) return uiNotice('Use at least 6 characters.');
+      SAVE.pass = p; uiNotice(saveNow() ? (p ? 'The saved session is now protected with this passphrase.' : 'Passphrase removed: the session is saved without one.') : 'Could not save: ' + SAVE.error);
+      pushUi(); return;
+    }
     if (m.t === 'answer') {
       const h = hqs.get(m.key); const text = String(m.text || '').trim().slice(0, 4000);
       const on = m.on === 'rfc' ? 'rfc' : 'rfi';
@@ -262,6 +227,7 @@ exports.start = async function start({ args, ask, openBrowser, genCode, VERSION,
     if (m.t === 'cancel') { const inj = injects.find(x => x.id === m.id && ['scheduled', 'held'].includes(x.status)); if (inj) { clearTimeout(inj.timer); inj.status = 'cancelled'; pushUi(); markDirty(); } return; }
     if (m.t === 'sendnow') { const inj = injects.find(x => x.id === m.id && ['scheduled', 'held'].includes(x.status)); if (inj) { clearTimeout(inj.timer); sendInject(inj); } return; }
     if (m.t === 'endex') {
+      for (const h of hqs.values()) if (h.ws) { try { h.ws.send(JSON.stringify({ t: 'denied', reason: 'The White Cell ended the exercise.' })); } catch (e) {} }
       if (SAVE.file) store.remove(SAVE.file);
       SAVE.file = '';
       log('Exercise ended by the White Cell. The saved session was deleted.');
@@ -270,60 +236,157 @@ exports.start = async function start({ args, ask, openBrowser, genCode, VERSION,
     }
   }
 
-  /* ---------- Console (this laptop only) ---------- */
+  /* ---------- Network: addresses, certificate, mDNS ---------- */
+  const VIRTUAL = /(vethernet|hyper-v|wsl|virtualbox|vbox|vmware|vmnet|docker|br-|veth|loopback|bluetooth|tailscale|zerotier|utun|tun|tap|vpn|npcap)/i;
+  function addresses() {
+    const out = [];
+    for (const [name, list] of Object.entries(os.networkInterfaces())) for (const a of list || []) {
+      if (!(a.family === 'IPv4' || a.family === 4) || a.internal || a.address.startsWith('169.254.')) continue;
+      out.push({ ip: a.address, name, virtual: VIRTUAL.test(name) || /^192\.168\.56\./.test(a.address) });
+    }
+    const real = out.filter(x => !x.virtual);
+    return args['all-interfaces'] || !real.length ? out : real;
+  }
+  // The HQs pin this certificate by fingerprint, so it does not name any IP address and survives a new address overnight
+  async function certificate() {
+    const dir = path.join(DATA_DIR, 'certs'), cf = path.join(dir, 'wc-cert.pem'), kf = path.join(dir, 'wc-key.pem');
+    if (args.cert && args.key) { const cert = fs.readFileSync(args.cert), key = fs.readFileSync(args.key); return { cert, key, fp: new crypto.X509Certificate(cert).fingerprint256 }; }
+    try {
+      const cert = fs.readFileSync(cf), key = fs.readFileSync(kf), x = new crypto.X509Certificate(cert);
+      if (new Date(x.validTo) > new Date(Date.now() + 7 * 86400000)) return { cert, key, fp: x.fingerprint256 };
+    } catch (e) { /* create below */ }
+    const pems = await require('selfsigned').generate([{ name: 'commonName', value: 'Cyber Battle Pro White Cell' }, { name: 'organizationName', value: 'Cyber Battle Pro' }], {
+      keySize: 2048, algorithm: 'sha256', notAfterDate: new Date(Date.now() + 365 * 86400000),
+      extensions: [{ name: 'subjectAltName', altNames: [{ type: 2, value: 'localhost' }, { type: 2, value: MDNS_HOST }] }]
+    });
+    try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(cf, pems.cert); fs.writeFileSync(kf, pems.private, { mode: 0o600 }); } catch (e) { /* read only location: keep in memory */ }
+    return { cert: pems.cert, key: pems.private, fp: new crypto.X509Certificate(pems.cert).fingerprint256 };
+  }
+  function startMdns() {
+    if (args['no-mdns']) return;
+    try {
+      const mdns = require('multicast-dns')();
+      const INST = 'White Cell.' + SVC;
+      mdns.on('query', q => {
+        const qs = q.questions || [];
+        const a = () => addresses().map(i => ({ name: MDNS_HOST, type: 'A', ttl: 120, data: i.ip }));
+        if (qs.some(x => x.name && x.name.toLowerCase() === SVC && (x.type === 'PTR' || x.type === 'ANY')))
+          mdns.respond({ answers: [{ name: SVC, type: 'PTR', ttl: 120, data: INST }],
+            additionals: [{ name: INST, type: 'SRV', ttl: 120, data: { port: PORT, target: MDNS_HOST, priority: 0, weight: 0 } },
+              { name: INST, type: 'TXT', ttl: 120, data: ['v=' + VERSION, 'fp=' + FINGERPRINT.slice(0, 23)] }, ...a()] });
+        if (qs.some(x => x.name && x.name.toLowerCase() === MDNS_HOST && (x.type === 'A' || x.type === 'ANY'))) { const ans = a(); if (ans.length) mdns.respond({ answers: ans }); }
+      });
+      mdns.on('error', () => {});
+    } catch (e) { console.log('  Local name ' + MDNS_HOST + ' unavailable: ' + e.message); }
+  }
+  function linkInfo() {
+    return { port: PORT, host: args['no-mdns'] ? '' : MDNS_HOST, fingerprint: FINGERPRINT, addresses: addresses().map(i => ({ ip: i.ip, name: i.name, label: `${i.ip}:${PORT}` })) };
+  }
+
+  /* ---------- Console state ---------- */
   function state() {
     return {
-      t: 'state', code: CODE, version: VERSION, now: Date.now(), scanning, lastScan, scanFound,
+      t: 'state', code: CODE, version: VERSION, now: Date.now(), link: linkInfo(), refused, view: { code: OBS, watching: viewers.size },
       save: SAVE.file ? { on: true, encrypted: !!SAVE.pass, at: SAVE.at || null, error: SAVE.error || '', resumed: !!resume } : { on: false },
-      hqs: [...hqs.values()].map(h => ({ key: h.key, address: h.address, team: h.team, status: h.status, reason: h.reason, fp: h.fp, source: h.source, summary: h.summary,
-        pending: (h.pending || []).length, items: [...h.items.values()].map(it => ({ kind: it.kind, id: it.id, data: it.data, from: it.from })) })),
+      hqs: [...hqs.values()].map(h => ({ key: h.key, address: h.address, team: h.team, status: h.status, summary: h.summary,
+        pending: h.pending.length, items: [...h.items.values()].map(it => ({ kind: it.kind, id: it.id, data: it.data, from: it.from })) })),
       injects: injects.map(({ timer, ...x }) => x)
     };
   }
-  function pushUi() { if (uiTimer) return; uiTimer = setTimeout(() => { uiTimer = null; const s = JSON.stringify(state()); uiClients.forEach(c => c.readyState === 1 && c.send(s)); }, 150); }
+  function pushUi() {
+    if (uiTimer) return;
+    uiTimer = setTimeout(() => {
+      uiTimer = null; const st = state(), s = JSON.stringify(st);
+      uiClients.forEach(c => c.readyState === 1 && c.send(s));
+      if (viewers.size) { const v = JSON.stringify(viewState(st)); viewers.forEach(c => c.readyState === 1 && c.send(v)); }
+    }, 150);
+  }
+  // What the command view gets: everything the White Cell sees, without the codes, addresses and settings
+  function viewState(st) { const { code, link, refused, save, view, ...rest } = st || state(); return { ...rest, view: true }; }
   function uiNotice(text) { const s = JSON.stringify({ t: 'notice', text }); uiClients.forEach(c => c.readyState === 1 && c.send(s)); }
 
-  const local = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
-  const server = http.createServer((req, res) => {
-    if (!local(req)) { res.writeHead(403); return res.end('White Cell console is only available on this laptop.'); }
+  /* ---------- One port: console on localhost (http), HQ link on the network (https/wss) ---------- */
+  const isLocal = req => ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+  const send = (res, code, type, body) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); res.end(body); };
+  const PUBLIC = path.join(__dirname, 'public'), BRAND = path.join(PUBLIC, 'brand');
+  const consoleHttp = http.createServer((req, res) => {
+    if (!isLocal(req)) return send(res, 403, 'text/plain', 'The White Cell console is only available on the White Cell laptop.');
     const p = new URL(req.url, 'http://x').pathname;
-    const send = (code, type, body) => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' }); res.end(body); };
-    if (p === '/' || p === '/index.html') return fs.readFile(path.join(__dirname, 'public', 'wc.html'), (e, b) => e ? send(404, 'text/plain', 'Not found') : send(200, 'text/html; charset=utf-8', b));
-    const BRAND = path.join(__dirname, 'public', 'brand');
+    if (p === '/' || p === '/index.html') return fs.readFile(path.join(PUBLIC, 'wc.html'), (e, b) => e ? send(res, 404, 'text/plain', 'Not found') : send(res, 200, 'text/html; charset=utf-8', b));
     const brandFile = p === '/favicon.ico' ? 'favicon.ico' : (/^\/brand\/([\w-]+\.(svg|png|ico))$/.exec(p) || [])[1];
-    if (brandFile) return fs.readFile(path.join(BRAND, brandFile), (e, b) => e ? send(404, 'text/plain', 'Not found') : send(200, { svg: 'image/svg+xml', png: 'image/png', ico: 'image/x-icon' }[brandFile.split('.').pop()], b));
-    send(404, 'text/plain', 'Not found');
+    if (brandFile) return fs.readFile(path.join(BRAND, brandFile), (e, b) => e ? send(res, 404, 'text/plain', 'Not found') : send(res, 200, { svg: 'image/svg+xml', png: 'image/png', ico: 'image/x-icon' }[brandFile.split('.').pop()], b));
+    send(res, 404, 'text/plain', 'Not found');
   });
-  const wss = new WebSocketServer({ noServer: true });
-  server.on('upgrade', (req, sock, head) => {
-    if (!local(req) || new URL(req.url, 'http://x').pathname !== '/ui') return sock.destroy();
+  const uiWss = new WebSocketServer({ noServer: true });
+  consoleHttp.on('upgrade', (req, sock, head) => {
+    if (!isLocal(req) || new URL(req.url, 'http://x').pathname !== '/ui') return sock.destroy();
     try { if (new URL(req.headers.origin).host !== req.headers.host) return sock.destroy(); } catch (e) { return sock.destroy(); }
-    wss.handleUpgrade(req, sock, head, ws => {
+    uiWss.handleUpgrade(req, sock, head, ws => {
       uiClients.add(ws); ws.send(JSON.stringify(state()));
       ws.on('message', raw => { try { onUi(JSON.parse(raw)); } catch (e) {} });
       ws.on('close', () => uiClients.delete(ws));
     });
   });
-  server.on('error', err => {
-    console.log(err.code === 'EADDRINUSE' ? `\n  Port ${PORT} is already in use. Start with --port 8451.\n` : '\n  Could not start: ' + err.message + '\n');
+  const tls = await certificate();
+  FINGERPRINT = tls.fp;
+  const linkHttps = https.createServer({ key: tls.key, cert: tls.cert }, (req, res) => {
+    const p = new URL(req.url, 'http://x').pathname;
+    if (p === '/cbp/wcinfo') return send(res, 200, 'application/json', JSON.stringify({ app: 'cbp-wc', version: VERSION }));
+    if (p === '/view' || p === '/view/') return fs.readFile(path.join(PUBLIC, 'wc.html'), (e, b) => e ? send(res, 404, 'text/plain', 'Not found') : send(res, 200, 'text/html; charset=utf-8', b));
+    const brandFile = p === '/favicon.ico' ? 'favicon.ico' : (/^\/brand\/([\w-]+\.(svg|png|ico))$/.exec(p) || [])[1];
+    if (brandFile) return fs.readFile(path.join(BRAND, brandFile), (e, b) => e ? send(res, 404, 'text/plain', 'Not found') : send(res, 200, { svg: 'image/svg+xml', png: 'image/png', ico: 'image/x-icon' }[brandFile.split('.').pop()], b));
+    send(res, 200, 'text/plain', 'Cyber Battle Pro White Cell. Connect your HQ from the Section panel of the app. Command view: open /view on this address.');
+  });
+  const linkWss = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 * 1024 });
+  linkWss.on('connection', onLink);
+  const viewWss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+  viewWss.on('connection', onViewer);
+  linkHttps.on('upgrade', (req, sock, head) => {
+    const p = new URL(req.url, 'http://x').pathname;
+    if (p === '/link') return linkWss.handleUpgrade(req, sock, head, ws => linkWss.emit('connection', ws, req));
+    if (p === '/viewws') {
+      try { if (new URL(req.headers.origin).host !== req.headers.host) return sock.destroy(); } catch (e) { return sock.destroy(); }
+      return viewWss.handleUpgrade(req, sock, head, ws => viewWss.emit('connection', ws, req));
+    }
+    sock.destroy();
+  });
+  const front = net.createServer(sock => {
+    sock.once('data', buf => {
+      sock.pause(); sock.unshift(buf);
+      (buf[0] === 22 ? linkHttps : consoleHttp).emit('connection', sock);
+      process.nextTick(() => sock.resume());
+    });
+    sock.on('error', () => {});
+  });
+  front.on('error', err => {
+    console.log(err.code === 'EADDRINUSE' ? `\n  Port ${PORT} is already in use. Is another White Cell running? Close it or start with --port 8451.\n` : '\n  Could not start: ' + err.message + '\n');
     process.exit(1);
   });
-  server.listen(PORT, '127.0.0.1', () => {
+  front.listen(PORT, args.host && args.host !== true ? args.host : '0.0.0.0', () => {
+    startMdns();
+    const L = s => console.log('  ' + s);
     console.log('');
-    console.log('  CYBER BATTLE PRO  ·  WHITE CELL  v' + VERSION);
-    console.log('  ' + '─'.repeat(52));
-    console.log('  Exercise code  ' + CODE);
-    console.log('  Give this code to every IC. They type it when their HQ asks for the White Cell code.');
-    console.log('');
-    console.log('  Console: http://localhost:' + PORT + '   (keep this window open)');
-    if (resume) console.log(`  Resumed      ${hqs.size} team(s) and ${injects.length} inject(s) restored`);
-    console.log('  Saved to     ' + (SAVE.file ? 'sessions' + path.sep + path.basename(SAVE.file) + (SAVE.pass ? ' (encrypted)' : ' (no passphrase)') : 'nothing (--no-save)'));
-    if (injects.some(i => i.status === 'held')) console.log('  Some scheduled injects came due during the pause: they are held in the console until you send or cancel them.');
-    console.log('  Team HQs on this network are found automatically (local name lookup and a scan of this subnet on port ' + PORTS.join(', ') + ').');
+    L('CYBER BATTLE PRO  ·  WHITE CELL  v' + VERSION);
+    L('─'.repeat(52));
+    L('Exercise code  ' + CODE);
+    L('');
+    L('ICs connect from the Section panel of their app: Connect to White Cell,');
+    L('then this address and the exercise code.');
+    if (!args['no-mdns']) L('  ' + MDNS_HOST + ':' + PORT);
+    addresses().forEach(i => L('  ' + (i.ip + ':' + PORT).padEnd(22) + i.name));
+    if (!addresses().length) L('  (no Wi-Fi or Ethernet connection found)');
+    L('');
+    L('Certificate  ' + FINGERPRINT.slice(0, 23) + '…');
+    L('');
+    L('Command view (read only): https://' + ((addresses()[0] || {}).ip || 'this-laptop') + ':' + PORT + '/view   code ' + OBS);
+    if (resume) L(`Resumed      ${hqs.size} team(s) and ${injects.length} inject(s) restored. Teams reconnect by themselves when their HQ is back.`);
+    L('Saved to     ' + (SAVE.file ? 'sessions' + path.sep + path.basename(SAVE.file) + (SAVE.pass ? ' (encrypted)' : ' (no passphrase yet, set one in the console)') : 'nothing (--no-save)'));
+    if (injects.some(i => i.status === 'held')) L('Some scheduled injects came due during the pause: they are held in the console until you send or cancel them.');
+    L('');
+    L('Console: http://localhost:' + PORT + '   (keep this window open)');
     console.log('');
     if (!args['no-browser']) openBrowser(`http://localhost:${PORT}/`);
   });
   setInterval(() => { if (uiClients.size) pushUi(); }, 15000);
-  if (resume) for (const h of hqs.values()) connect(h);
   if (SAVE.file) { saveNow(); setInterval(() => { if (SAVE.dirty && !SAVE.timer && !SAVE.busy) checkpoint(); }, 60000); }
 };

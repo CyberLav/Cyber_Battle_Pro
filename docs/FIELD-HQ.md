@@ -12,7 +12,7 @@ Options, network, certificates and security for `CBP-HQ.exe`. For the short proc
 
 Double click `CBP-HQ.exe` (or `start-hq.bat` / `start-hq.sh` from source). Type `WC` as the team to run the White Cell console instead.
 
-- Every start: type the team for this session (e.g. `CPT 1`). It gives the address `cpt1.local`. Then type the White Cell exercise code, or press Enter if there is no White Cell, and an optional passphrase for the saved session. If sessions were paused on this laptop, they are listed first so you can resume one.
+- Every start: type the team for this session (e.g. `CPT 1`). It gives the address `cpt1.local`. That is the only question. If sessions were paused on this laptop, they are listed first so you can resume one. The White Cell link and the passphrase are set later from the Section panel.
 - The incident ID and a readable access code (e.g. `RAVEN-4721`) are generated.
 - The app opens in the browser at `http://localhost:8443` for the IC, with no certificate warning, and the Section panel shows the QR code, addresses, code, pre-flight check and who is connected.
 - Keep the HQ window open while the exercise runs. Use **Pause session** to stop for the night and **End session** at the end of the exercise.
@@ -21,7 +21,7 @@ Options: `CBP-HQ.exe --team "CPT 2" --incident INC-261001-02 --code ALFA-2024 --
 
 ## Command rights
 
-The IC laptop is always IC. The IC can make one member 2IC and one member Intel from the Section panel. Only the IC and 2IC can change the incident ID, declare, stand down, issue the warning order and orders, deliver the back brief, issue FRAGOs, change the phase, reclassify severity, edit the roster and assign tasks. The HQ enforces this: such entries from other devices are refused. Everyone can record findings, RFIs, RFCs, SITREPs and update the status of tasks.
+The IC laptop is always IC. The IC can make one member 2IC and one member Intel from the Section panel. Only the IC and 2IC can change the incident ID, declare, stand down, issue the warning order and orders, deliver the back brief, change the phase, reclassify severity, edit the roster and assign tasks. The HQ enforces this: such entries from other devices are refused. Everyone can record findings, RFIs, RFCs, SITREPs and update the status of tasks.
 
 ## Pre-flight check (Windows)
 
@@ -68,12 +68,15 @@ Only real Wi-Fi and Ethernet addresses are shown. Virtual adapters (VMware, Hype
 
 | From | To | Items |
 |---|---|---|
-| IC and 2IC | Section | Incident declaration and ID, severity, phase, roster, tasks, warning order, back brief, orders, FRAGOs, stand down (with acknowledge banners) |
+| IC and 2IC | Section | Incident declaration and ID, severity, phase, roster, tasks, warning order, back brief, orders, stand down (with acknowledge banners) |
 | Section | IC and section | Log entries, findings with artifacts and ATT&CK techniques, host status changes, RFIs, RFCs, SITREPs, AAR proposals, task acknowledgements and status |
-| HQ | White Cell | Team status, RFIs and RFCs addressed to WC, inject acknowledgements |
+| Everyone on the HQ | Everyone on the HQ | Section net messages and acknowledgements (never sent to the White Cell) |
+| HQ | White Cell | Team status and milestones, every SITREP, the recorded AAR, RFIs and RFCs addressed to WC, inject acknowledgements |
 | White Cell | HQ | Injects, RFI answers, RFC decisions |
 
 Drafts stay on each device until submitted.
+
+**Section net.** A chat for everyone connected to one HQ, opened with **Net** in the header (only in team mode). Each message carries the callsign, name, Zulu time, H+ and a precedence: ROUTINE, PRIORITY (sound) or FLASH (sound, vibration and a red banner). Messages from the IC or 2IC are marked CMD and ask for an acknowledgement; the sender sees who acknowledged. Tap a message to reply, or to turn it into a log entry, a finding, an RFI or a task, so the record stays in the templates and the net stays for coordination. The HQ stamps the author from the connection, saves the net with the session (Pause and Resume keep it) and never sends it to the White Cell. It goes into the PowerPoint only if *Include the net in the PowerPoint export* is ticked. No private messages, files, edits or deletions: attach evidence in a finding, correct a message with a new one.
 
 A member who reloads the page or reopens the tab rejoins without the code: the device keeps the code, name and callsign for 72 hours, only for that HQ, and erases them when the member leaves, when the IC ends the session, or when the HQ refuses the code.
 
@@ -101,13 +104,13 @@ Exercises often stop at the end of the day and pick up the next morning. The HQ 
 
 The HQ also writes a checkpoint a few seconds after every change. If the laptop crashes, runs out of battery or the window is closed by mistake, start CBP-HQ again and pick the session: devices push back anything the last checkpoint missed.
 
-**Passphrase.** When a new session starts, the HQ asks for an optional passphrase. With one, the saved file is encrypted (AES 256 GCM, key derived with scrypt) and the session cannot be resumed without it. Without one, the file is only compressed: fine for training on a closed network, not for anything sensitive. There is no way to recover a forgotten passphrase.
+**Passphrase.** In the Section panel, **Protect with a passphrase** sets an optional passphrase (also `--passphrase TEXT` at start). The saved file is rewritten at once, encrypted (AES 256 GCM, key derived with scrypt) and the session cannot be resumed without it. Without one, the file is only compressed: fine for training on a closed network, not for anything sensitive. There is no way to recover a forgotten passphrase. **Remove passphrase** goes back to a compressed file.
 
 Saved sessions live in the `sessions` folder next to `CBP-HQ.exe`. Copy that folder with the exe if you move to another laptop. If the laptop gets a different IP address overnight, the HQ makes a new certificate and devices see the certificate warning once more: check the fingerprint again.
 
 The White Cell works the same way: closing its window saves the console (teams, answers, injects). At the next start, pick the White Cell session from the list. Injects that were scheduled for a time that passed during the pause are **held** until the White Cell clicks **Send now** or **Cancel**. **End exercise** in the console deletes the White Cell file.
 
-Options: `--resume latest` (or a file name) skips the list, `--passphrase TEXT` avoids the prompt, `--no-save` keeps everything in memory only, as before 1.9.
+Options: `--resume latest` (or a file name) skips the list, `--passphrase TEXT` gives the passphrase without a prompt, `--no-save` keeps everything in memory only, as before 1.9.
 
 ## Certificates
 
@@ -132,7 +135,8 @@ iPhones may refuse live sync with a self signed certificate even after accepting
 - The IC console is only reachable from the IC laptop itself.
 - The saved session holds everything the HQ holds, evidence included. Use a passphrase outside a closed training network, and delete the `sessions` folder (or use End session) when the exercise is over.
 - Memory cap 512 MB; large evidence should be recorded as hash references.
-- Firewall: allow inbound TCP on the chosen port, and UDP 5353 for the `.local` name, on the section network only.
+- Firewall: allow inbound TCP on the chosen port, and UDP 5353 for the `.local` name, on the section network only. The White Cell laptop needs inbound TCP 8450; HQ laptops only connect out to it.
+- The White Cell link is TLS. The HQ pins the White Cell certificate on first connection and stops if it changes; the exercise code is checked by the White Cell, with the same ten wrong attempts limit.
 
 ## Host board and ATT&CK
 
@@ -142,16 +146,22 @@ Findings can be linked to one or more of about 45 common MITRE ATT&CK techniques
 
 ## White Cell (exercises)
 
-The White Cell (WC) plays the higher HQ and everyone the teams do not have. It sees what a higher HQ would: each team's status, and the RFIs and RFCs they address to WC. It does not see findings, logs, SITREPs, orders or tasks.
+The White Cell (WC) plays the higher HQ and everyone the teams do not have. It sees what a higher HQ would: each team's status and milestones (declared, phase, severity, stand down), every SITREP, the AAR recorded by the IC or 2IC, and the RFIs and RFCs they address to WC. It does not see findings, logs, orders, tasks or the section net.
+
+**Command view for the chain of command.** The White Cell console shows a second code and an address such as `https://192.168.1.50:8450/view`. Open it on any computer on the exercise network and type the code: it shows the timeline (one line per team with declaration, phase bands, severity changes, SITREPs, RFIs and RFCs with their answer time, injects with their acknowledgement time, AAR, stand down), the team cards with the last SITREP and when the next one is due, the SITREPs, the AARs, the RFIs, RFCs and injects. It is read only and never shows the exercise code. Several computers can watch at once; the console shows how many. `--view-code CODE` sets the code at start.
 
 **White Cell laptop**
-1. Double click **CBP-HQ.exe** and type `WC` when it asks for the team.
-2. Press Enter to generate an exercise code (or type one). Give this code to every IC.
-3. The White Cell console opens in the browser. HQs started with the exercise code on the same network appear by themselves: the console looks them up by local name and also checks its own subnet on port 8443 every 45 seconds (**Scan network** runs it now). If an HQ uses another port, start with `--scan-ports 9443`, or add it by address.
+1. Connect it to the network the HQ laptops use. Double click **CBP-HQ.exe** and type `WC` when it asks for the team.
+2. The White Cell console opens in the browser. The top card shows the exercise code (generated, or set with `--wc-code`), the White Cell addresses (for example `white-cell.local:8450` and `192.168.1.50:8450`) and the certificate fingerprint. Give the code and an address to every IC.
+3. If Windows asks about network access, choose *Allow*: the HQs connect to this laptop on TCP 8450. Nothing else to do here, teams appear as their IC connects.
+
+White Cell options: `--wc-code CODE` sets the exercise code, `--port 8451` another port, `--cert FILE --key FILE` your own certificate, `--no-mdns` no `white-cell.local` name. Its certificate is kept in `certs/` for a year and does not depend on the IP address, so a new address overnight changes nothing for the HQs.
 4. From the console: answer RFIs, approve or reject RFCs (with a comment, or ask for more information), send injects to one team or all (now or at a set time), and follow response times. **Export log (CSV)** keeps a record for the hot wash.
 
 **Each IC**
-- When the HQ asks for the White Cell code, type the exercise code. Press Enter to run without a White Cell.
+- Open the Section panel and press **Connect to White Cell**. Pick the White Cell found on the network, or type the address shown on its screen, then the exercise code, and press **Connect**. The answer is immediate: connected, wrong code, or why the White Cell cannot be reached.
+- The HQ reconnects by itself after a pause, a resume or a network drop. **Disconnect** stops the link. If the White Cell certificate changes (another laptop, or its `certs` folder deleted), the link stops until you compare the fingerprint with the White Cell screen and accept it.
+- From a script: `CBP-HQ.exe --team "CPT 1" --wc 192.168.1.50:8450 --wc-code FALCON-2741` connects at start.
 - An orange **WC · White Cell** badge appears in the header of every device while the White Cell is connected, and the IC's log records when it connects and disconnects.
 - RFIs and RFCs have an **Addressed to** field: `WC` goes to the White Cell, `IC` stays in the team.
 - Injects appear as a banner for the IC and 2IC with **Acknowledge**. The White Cell sees who acknowledged and how fast.
